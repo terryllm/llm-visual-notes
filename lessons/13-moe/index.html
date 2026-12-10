@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13 · MoE：671B 参数，每个 token 只算 37B | LLM Visual Notes</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/common.js"></script>
+<script src="../../assets/lesson.js"></script>
+</head>
+<body>
+<nav class="top">
+  <a class="home" href="../../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
+  <span class="sp"></span>
+  <a href="../12-long-context/"><span class="zh">上一课</span><span class="en">Prev</span></a>
+  
+  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+</nav>
+<main>
+<p class="muted"><span class="zh">对应课程章节 1.4.5</span><span class="en">Course chapter 1.4.5</span></p>
+<h1><span class="zh">13 · MoE：671B 参数，每个 token 只算 37B</span><span class="en">13 · MoE: 671B parameters, only 37B computed per token</span></h1>
+<p class="lead"><span class="zh">把 FFN 换成 8 个专家 + 一个路由器。先亲眼看路由塌缩（一个专家吃掉 97% 的 token），再用负载均衡 loss 把它救回来。</span><span class="en">Replace the FFN with 8 experts and a router. Watch routing collapse (one expert takes 97% of tokens), then rescue it with a load-balancing loss.</span></p>
+<div id="lesson"></div>
+<h2><span class="zh">这一课带走什么</span><span class="en">Takeaways</span></h2>
+<ul>
+<li><span class="zh">MoE 把“参数量”和“每 token 算力”两笔账拆开：省的是算力，不省显存。</span><span class="en">MoE separates parameter count from per-token compute: it saves compute, not memory.</span></li>
+<li><span class="zh">塌缩不是 bug，是“按效果分配”激励的自然结局；治它靠改激励（负载均衡 loss），不靠改代码逻辑。</span><span class="en">Collapse is not a bug but the natural result of ‘reward what works’; the cure is changing incentives (a balancing loss), not code logic.</span></li>
+<li><span class="zh">专家分工是涌现的，不会符合人类的分科直觉。</span><span class="en">Expert specialization emerges on its own and doesn't follow human subject boundaries.</span></li>
+</ul>
+<footer><span class="zh">专家负载、loss、辅助 loss 与字符去向均来自课程 1.4.5 配套脚本的运行记录（MiniGPT-MoE，8 专家，top-1 路由，4 层）；DeepSeek-V3 的 671B / 37B 为其公开报告数字。可视化为本项目原创。</span><span class="en">Expert loads, losses, auxiliary loss and character routing come from recorded runs of the course's 1.4.5 code (MiniGPT-MoE, 8 experts, top-1 routing, 4 layers); DeepSeek-V3's 671B / 37B are from its public report. Visualizations are original.</span></footer>
+</main>
+<script>
+{
+const {esc,num,big,tbl,bars,lineChart,vec,softmax,stepper}=LV;
+const D={"noaux_max":[[0.248,0.396,0.394,0.576],[0.975,0.897,0.788,0.736],[0.702,0.618,0.633,0.614],[0.562,0.57,0.554,0.582],[0.529,0.533,0.542,0.576],[0.493,0.529,0.543,0.578],[0.479,0.524,0.538,0.573],[0.44,0.531,0.545,0.575],[0.432,0.503,0.544,0.568],[0.438,0.502,0.524,0.564],[0.429,0.498,0.53,0.564],[0.408,0.499,0.526,0.562],[0.401,0.478,0.53,0.564],[0.393,0.484,0.528,0.564],[0.395,0.464,0.53,0.563],[0.388,0.476,0.53,0.561],[0.39,0.473,0.53,0.561],[0.386,0.46,0.534,0.564],[0.371,0.477,0.531,0.562],[0.386,0.466,0.527,0.56],[0.377,0.472,0.533,0.562]],"noaux_final":[[0.069,0.056,0.117,0.084,0.094,0.378,0.03,0.173],[0.046,0.473,0.072,0.063,0.085,0.081,0.049,0.13],[0.053,0.051,0.06,0.047,0.036,0.079,0.529,0.145],[0.023,0.066,0.037,0.062,0.031,0.141,0.564,0.075]],"noaux_val":[6.239,3.205,1.086,0.426,0.298,0.25,0.228,0.216,0.216,0.219,0.222,0.226,0.237,0.252,0.251,0.266,0.256,0.27,0.276,0.282,0.277],"noaux_aux":[1.164,3.012,2.196,2.018,1.993,2.002,1.963,1.906,1.911,1.862,1.838,1.866,1.87,1.874,1.857,1.878,1.869,1.878,1.874,1.876,1.922],"aux_max":[[0.251,0.392,0.402,0.573],[0.907,0.517,0.509,0.245],[0.453,0.298,0.359,0.221],[0.347,0.264,0.322,0.22],[0.316,0.233,0.312,0.221],[0.288,0.216,0.289,0.212],[0.26,0.201,0.285,0.21],[0.253,0.201,0.273,0.211],[0.251,0.211,0.272,0.207],[0.243,0.189,0.271,0.207],[0.238,0.18,0.266,0.207],[0.226,0.178,0.257,0.2],[0.219,0.183,0.247,0.199],[0.217,0.183,0.251,0.198],[0.215,0.166,0.239,0.199],[0.211,0.169,0.24,0.201],[0.209,0.173,0.238,0.196],[0.208,0.173,0.241,0.196],[0.205,0.166,0.24,0.196],[0.201,0.158,0.236,0.197],[0.202,0.179,0.236,0.195]],"aux_final":[[0.104,0.104,0.116,0.081,0.093,0.203,0.101,0.198],[0.094,0.164,0.11,0.154,0.139,0.108,0.113,0.118],[0.115,0.092,0.103,0.083,0.109,0.106,0.159,0.232],[0.07,0.197,0.149,0.103,0.169,0.188,0.077,0.049]],"aux_val":[6.249,3.084,0.948,0.415,0.297,0.262,0.248,0.251,0.255,0.262,0.275,0.287,0.293,0.296,0.304,0.314,0.322,0.315,0.315,0.326,0.325],"aux_aux":[1.164,1.769,1.244,1.167,1.14,1.121,1.101,1.095,1.096,1.091,1.073,1.074,1.061,1.066,1.071,1.07,1.057,1.058,1.059,1.058,1.051],"step":[1,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000],"ex_aux1":{"val":[7.392,3.993,1.954,1.505,1.458],"max_final":[0.145,0.148,0.145,0.138],"aux":1.003},"ex_shared":{"val":[6.215,2.792,0.92,0.52,0.453],"max_final":[0.216,0.173,0.184,0.219],"aux":1.065},"ex_top2":{"val":[6.239,2.88,0.896,0.473,0.423],"max_final":[0.182,0.173,0.24,0.222],"aux":1.137},"char":{"退":[[6,54,24],[6,96,24],[3,67,24],[5,96,24]],"款":[[6,29,24],[1,54,24],[3,58,24],[5,54,24]],"物":[[5,100,7],[0,100,7],[2,86,7],[3,100,7]],"流":[[1,57,7],[1,57,7],[4,57,7],[3,57,7]],"发":[[3,47,34],[2,76,34],[5,97,34],[1,88,34]],"票":[[6,71,14],[2,64,14],[0,100,14],[6,36,14]],"客":[[2,93,55],[6,95,55],[6,91,55],[0,100,55]],"服":[[7,53,59],[7,100,59],[6,92,59],[6,100,59]],"的":[[7,39,62],[2,50,62],[1,29,62],[5,100,62]],"，":[[6,30,188],[5,56,188],[2,100,188],[4,47,188]],"1":[[1,26,57],[0,74,57],[1,49,57],[2,84,57]]}};
+let lay=0,run="noaux",topk=1,ch="客";
+const E8=["E0","E1","E2","E3","E4","E5","E6","E7"];
+const S=stepper({steps:[
+ {nav:()=>t("算力账","Compute bill"),
+  title:()=>t("MoE 把两笔账拆开：DeepSeek-V3 有 671B 参数，每个 token 只激活 37B（5.5%）","MoE splits the two bills: DeepSeek-V3 has 671B parameters but activates only 37B per token (5.5%)"),
+  cond:()=>t("下方为课程的 MiniGPT-MoE：8 个专家、4 层；对照第 07 课的稠密版 1.89M。","Below: the course's MiniGPT-MoE, 8 experts, 4 layers; compare lesson 07's dense 1.89M."),
+  body:()=>bars([{label:"DeepSeek-V3 "+t("总参数","total"),value:671,text:"671B"},{label:t("每 token 激活","active / token"),value:37,text:"37B",focus:true}],{max:700})+
+   bars([{label:t("MoE 总参数","MoE total"),value:10.18,text:"10.18M"},{label:t("top-2 激活","top-2 active"),value:3.08,text:"3.08M"},{label:t("top-1 激活","top-1 active"),value:1.90,text:"1.90M",focus:true},{label:t("稠密版（第 07 课）","dense (lesson 07)"),value:1.89,text:"1.89M"}],{max:11})+
+   `<p class="muted">${t("top-1 的每 token 算力几乎等于稠密版，却有 5 倍多的参数容量；但所有专家都要放在显存里。","Top-1 costs about the same compute per token as the dense model, with over 5× the parameter capacity; all experts must still sit in memory.")}</p>`},
+ {nav:()=>t("路由怎么走","Routing"),
+  title:()=>t(`每个 token 先过路由器给 8 个专家打分，只送进得分最高的 ${topk} 个`,`Each token is scored against 8 experts by the router and sent only to the top ${topk}`),
+  cond:()=>t("MoE-FFN：router（192 → 8 的线性层）→ softmax → 取 top-k → 被选中的专家各算一遍 FFN → 按路由权重加权相加。","MoE-FFN: router (192 → 8 linear) → softmax → top-k → each chosen expert runs its FFN → weighted sum by router weights."),
+  body:()=>`<div class="row"><button data-k="1" class="${topk===1?"sel":""}">top-1</button><button data-k="2" class="${topk===2?"sel":""}">top-2</button></div>
+   <div class="flow"><span class="st">token x</span><span class="ar">→</span><span class="st">router</span><span class="ar">→</span><span class="st">${t("8 个分数","8 scores")}</span><span class="ar">→</span><span class="st hit">top-${topk}</span><span class="ar">→</span><span class="st">${t("加权相加","weighted sum")}</span></div>
+   <div class="chips">${E8.map((e,i)=>`<span class="${i<topk?"hit":""}">${e}${i<topk?t(" 计算"," runs"):t(" 跳过"," skipped")}</span>`).join("")}</div>
+   <p class="muted">${t("示意：哪个专家被选中由路由分数决定；没被选中的专家对这个 token 不做任何计算。","Illustration: which experts are chosen depends on the router scores; unchosen experts do no work for this token.")}</p>`,
+  after:st=>st.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{topk=+b.dataset.k;S.render()})},
+ {nav:()=>t("塌缩时间线","Collapse"),
+  title:()=>t("不加负载均衡：第 100 步时第 0 层一个专家吃掉 97.5% 的 token；加上后回到 20% 左右","Without balancing: at step 100 one expert takes 97.5% of layer 0's tokens; with it, back to about 20%"),
+  cond:()=>t(`第 ${lay} 层“最忙专家”的份额。理想均衡 = 1/8 = 12.5%（虚线）。切换层：`,`Share of the busiest expert in layer ${lay}. Perfect balance = 1/8 = 12.5% (dashed). Switch layer:`),
+  body:()=>`<div class="row">${[0,1,2,3].map(l=>`<button data-l="${l}" class="${l===lay?"sel":""}">${t("层","layer")} ${l}</button>`).join("")}</div>`+
+   lineChart([{name:t("加均衡 loss","with balancing"),xs:D.step,ys:D.aux_max.map(r=>r[lay]*100),focus:true},{name:t("不加","no balancing"),xs:D.step,ys:D.noaux_max.map(r=>r[lay]*100),warn:true}],{ymin:0,ymax:100,yticks:[0,12.5,25,50,75,100],yfmt:v=>v+"%",refs:[{y:12.5,label:"12.5%"}],xticks:[1,500,1000,1500,2000],xlabel:t("训练步数","step"),ylabel:t("最忙专家的份额","busiest expert's share"),h:250}),
+  after:st=>st.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lay=+b.dataset.l;S.render()})},
+ {nav:()=>t("最终负载","Final load"),
+  title:()=>run==="noaux"?t("不加均衡：第 3 层的 E6 独占 56% 的 token，E0 只有 2%","No balancing: in layer 3, E6 takes 56% of tokens and E0 only 2%"):t("加上均衡 loss：每层最忙的专家降到 16–23%","With the balancing loss: the busiest expert per layer drops to 16–23%"),
+  cond:()=>t("训练结束后在验证集 4,096 个 token 上统计：每层每个专家分到的份额。颜色越深 = 份额越大；均衡时每格约 12.5%。","Measured on 4,096 validation tokens after training: each expert's share per layer. Darker = larger; balanced ≈ 12.5% each."),
+  body:()=>`<div class="row"><button data-r="noaux" class="${run==="noaux"?"sel":""}">${t("不加","no balancing")}</button><button data-r="aux" class="${run==="aux"?"sel":""}">${t("加均衡 loss","with balancing")}</button></div>`+
+   tbl(D[run+"_final"].map(r=>r.map(x=>x*100)),[0,1,2,3].map(l=>t("层 ","layer ")+l),E8,{mode:"seq",max:60,fmt:v=>v.toFixed(0)+"%"}),
+  after:st=>st.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{run=b.dataset.r;S.render()})},
+ {nav:()=>t("均衡 loss","Balancing loss"),
+  title:()=>t("负载均衡 loss 完全均衡时等于 1.0：不加时升到 1.92，加上后稳在 1.05","The balancing loss equals 1.0 at perfect balance: it rises to 1.92 without it, holds at 1.05 with it"),
+  cond:()=>t("Switch 式辅助 loss = 8 × Σᵢ(专家 i 实际分到的份额 × 路由给它的平均概率)，按系数 0.01 加进总 loss。“强者愈强”：被选多的专家学得更好，路由器就更爱选它。","Switch-style auxiliary loss = 8 × Σᵢ(share actually routed to expert i × mean router probability for it), added to the total loss with coefficient 0.01. Rich get richer: the most-chosen expert learns best, so the router picks it even more."),
+  body:()=>lineChart([{name:t("加均衡 loss","with balancing"),xs:D.step,ys:D.aux_aux,focus:true},{name:t("不加（只记录）","no balancing (logged only)"),xs:D.step,ys:D.noaux_aux,warn:true}],{ymin:0.8,ymax:3.1,yticks:[1,1.5,2,2.5,3],refs:[{y:1,label:t("完全均衡 1.0","perfect 1.0")}],xticks:[1,500,1000,1500,2000],xlabel:t("训练步数","step"),ylabel:t("辅助 loss 值","aux loss"),h:240})},
+ {nav:()=>t("药量","Dose"),
+  title:()=>t("药太猛：系数加到 1.0，负载几乎完美均衡（最大 14.8%），但验证 loss 1.46，远高于其他设置","Too strong a dose: at coefficient 1.0 the load is nearly perfect (max 14.8%) but validation loss is 1.46, far worse than the others"),
+  cond:()=>t("课程的 400 步短实验（三组设置相同步数，彼此可比；不要与上面 2000 步的主实验直接比较）。","The course's 400-step short runs (comparable with each other; don't compare directly with the 2,000-step runs above)."),
+  body:()=>bars([{label:t("系数 1.0","coef 1.0"),value:D.ex_aux1.val[4],text:`val ${D.ex_aux1.val[4]} · ${t("最忙","max")} ${(Math.max(...D.ex_aux1.max_final)*100).toFixed(1)}%`,warn:true},{label:t("+ 共享专家","+ shared expert"),value:D.ex_shared.val[4],text:`val ${D.ex_shared.val[4]} · ${t("最忙","max")} ${(Math.max(...D.ex_shared.max_final)*100).toFixed(1)}%`},{label:"top-2",value:D.ex_top2.val[4],text:`val ${D.ex_top2.val[4]} · ${t("最忙","max")} ${(Math.max(...D.ex_top2.max_final)*100).toFixed(1)}%`,focus:true}],{max:1.6})+
+   `<p class="muted">${t("均衡本身不是目标：系数过大时，路由器只顾“平均分配”，不再把 token 交给最合适的专家。","Balance is not the goal in itself: with too large a coefficient the router just spreads tokens evenly instead of sending them to the best expert.")}</p>`},
+ {nav:()=>t("谁管「退」","Who handles 退"),
+  title:()=>{const r=D.char[ch];return t(`「${ch}」（出现 ${r[0][2]} 次）在 4 层里分别主要交给 ${r.map(x=>"E"+x[0]+" "+x[1]+"%").join("、")}`,`“${ch}” (${r[0][2]} occurrences) mostly goes to ${r.map(x=>"E"+x[0]+" "+x[1]+"%").join(", ")} across the 4 layers`)},
+  cond:()=>t("加均衡 loss 的模型，验证集上每个字符在每层最常去的专家及占比。占比越高 = 分工越固定。","Balanced model on the validation set: each character's most frequent expert per layer and its share. Higher = more fixed specialization."),
+  body:()=>{const cs=["退","款","物","流","发","票","客","服","的","，","1"].filter(c=>D.char[c]);return `<div class="row">${cs.map(c=>`<button data-c="${esc(c)}" class="${c===ch?"sel":""}">${esc(c)}</button>`).join("")}</div>`+
+   tbl(cs.map(c=>D.char[c].map(x=>x[1])),cs.map(c=>`${c} ×${D.char[c][0][2]}`),[0,1,2,3].map(l=>t("层 ","layer ")+l),{mode:"seq",max:100,hr:cs.indexOf(ch),dim:true,fmt:(v,i,j)=>`E${D.char[cs[i]][j][0]} ${v}%`})+
+   `<p class="muted">${t("「客」「服」几乎固定走同一个专家，「的」「，」则分散：分工按模型自己的统计规律涌现，不是按“物流”“发票”这样的人类分科。","“客” and “服” almost always go to the same expert while “的” and “，” spread out: specialization follows the model's own statistics, not human topics like logistics or invoices.")}</p>`},
+  after:st=>st.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ch=b.dataset.c;S.render()})}
+]});
+
+}
+</script>
+</body>
+</html>
