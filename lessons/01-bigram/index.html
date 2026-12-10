@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Bigram 语言模型 | LLM Visual Notes</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/common.js"></script>
+</head>
+<body>
+<nav class="top">
+  <a class="home" href="../../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
+  <span class="sp"></span>
+  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+</nav>
+<main>
+<h1><span class="zh">01 · Bigram：最小的语言模型</span><span class="en">01 · Bigram: the smallest language model</span></h1>
+<p class="lead"><span class="zh">语言模型只做一件事：给出“下一个字”的概率表，然后从中抽一个。bigram 只看前 1 个字，它的概率表是直接<b>数</b>出来的。下面每一步都在你的浏览器里实时计算。</span><span class="en">A language model does one thing: produce a probability table for the next character, then draw one. A bigram model looks at only the previous character, and its table is simply <b>counted</b>. Every step below is computed live in your browser.</span></p>
+
+<h2><span class="zh">① 课本：一整条长字符串</span><span class="en">① The corpus: one long string</span></h2>
+<p><span class="zh">语料不按句子切分。标点、换行（显示为 ↵）也都是普通的“字”。可以把文本改成你自己的。</span><span class="en">The corpus is not split into sentences. Punctuation and newlines (shown as ↵) are ordinary characters too. Paste your own text if you like.</span></p>
+<textarea id="corpus" rows="7" spellcheck="false" aria-label="corpus"></textarea>
+<div class="row"><button id="resetCorpus"><span class="zh">恢复示例文本</span><span class="en">Restore sample text</span></button><span class="muted" id="stats"></span></div>
+
+<h2><span class="zh">② 拉链配对：zip(text, text[1:])</span><span class="en">② Zip into pairs: zip(text, text[1:])</span></h2>
+<p><span class="zh">把文本和“错开一位”的自己像拉链一样扣在一起，就得到所有“前一个字 → 后一个字”的对。</span><span class="en">Zip the text with itself shifted by one, and you get every “previous → next” pair.</span></p>
+<div class="card scroll"><div id="zip"></div></div>
+
+<h2><span class="zh">③ 数数 → 概率：查看某个字的那一行</span><span class="en">③ Count → probability: one row of the table</span></h2>
+<p><span class="zh">每一对在 V×V 的表里对应格子 +1（行 = 前一个字的编号，列 = 后一个字的编号）。再把一行除以这一行的总和，就变成概率。</span><span class="en">Each pair adds 1 to a cell of the V×V table (row = id of the previous character, column = id of the next). Dividing a row by its total turns counts into probabilities.</span></p>
+<div class="row"><label for="rowChar"><span class="zh">前一个字：</span><span class="en">Previous character:</span></label><select id="rowChar"></select><span class="muted" id="rowInfo"></span></div>
+<div id="rowBars"></div>
+
+<h2><span class="zh">④ 按概率抽签：接龙生成</span><span class="en">④ Sample: generate by drawing</span></h2>
+<p><span class="zh">从起始字出发：查它那一行，按概率抽一个字；把抽到的字当成新的“前一个字”，再抽。模型永远只看高亮的那一个字。</span><span class="en">Start from a character: look up its row, draw one by probability, then treat the drawn character as the new “previous” one. The model only ever sees the highlighted character.</span></p>
+<div class="row"><label for="start"><span class="zh">起始字：</span><span class="en">Start:</span></label><select id="start"></select>
+<button id="one"><span class="zh">抽下一个字</span><span class="en">Draw next</span></button>
+<button id="many"><span class="zh">连抽 30 个</span><span class="en">Draw 30</span></button></div>
+<div class="out" id="gen"></div>
+<p class="muted" id="genRowCap" style="margin-top:10px"></p>
+<div id="genBars"></div>
+
+<h2><span class="zh">这一课带走什么</span><span class="en">Takeaways</span></h2>
+<ul>
+<li><span class="zh">“训练” bigram 只是数数：数每个字后面跟了什么字。</span><span class="en">“Training” a bigram model is just counting what follows each character.</span></li>
+<li><span class="zh">每一步输出的是一张<b>概率表</b>，生成就是反复抽签。ChatGPT 也是这样，只不过它看前面所有的字，用神经网络<b>现场算</b>出这张表。</span><span class="en">Each step outputs a <b>probability table</b>; generation is repeated drawing. ChatGPT does the same, but it looks at all previous tokens and <b>computes</b> the table with a neural network.</span></li>
+<li><span class="zh">只看 1 个字，所以“每两个字都顺、整句却不通”。看前 n 个字，表会变成 Vⁿ⁺¹ 大小，数据很快就喂不饱。这就是神经网络登场的理由。</span><span class="en">Seeing only one character makes every adjacent pair fluent but the sentence meaningless. Looking at n characters needs a Vⁿ⁺¹ table that data can never fill, which is why neural networks take over.</span></li>
+</ul>
+<footer><span class="zh">示例文本为本项目原创。概念整理自学习笔记，可视化与代码以 MIT 协议开源。</span><span class="en">Sample text is original to this project. Concepts summarized from study notes; visualizations and code are MIT licensed.</span></footer>
+</main>
+<script>
+{
+const SAMPLE={
+zh:`客户：你好，我的订单还没到，能帮我查一下吗？
+客服：您好，请提供一下订单号，我马上为您查询。
+客户：订单号是 A1024。
+客服：已查到，您的包裹正在配送中，预计明天送达。
+客户：好的，谢谢。
+客户：你好，我想申请退款。
+客服：您好，请问是什么原因需要退款呢？
+客户：商品有破损，我想退货退款。
+客服：非常抱歉给您带来不便，请上传破损照片，我们会尽快为您处理退款。
+客户：照片已经上传了。
+客服：收到，退款申请已提交，预计三个工作日内到账。
+客户：你好，发票什么时候能开？
+客服：您好，订单完成后可以申请发票，我们会在两个工作日内发送到您的邮箱。
+客户：好的，麻烦尽快处理。
+客服：好的，请您耐心等待，感谢您的理解。
+`,
+en:`Customer: Hi, my order has not arrived yet. Can you check it for me?
+Agent: Hello, please share your order number and I will check it right away.
+Customer: The order number is A1024.
+Agent: Found it. Your package is out for delivery and should arrive tomorrow.
+Customer: Great, thank you.
+Customer: Hi, I would like to request a refund.
+Agent: Hello, may I ask why you need a refund?
+Customer: The item arrived damaged, so I want to return it.
+Agent: Sorry for the trouble. Please upload a photo and we will process the refund soon.
+Customer: I have uploaded the photo.
+Agent: Thanks. The refund request is submitted and should reach you within three business days.
+`};
+const $=id=>document.getElementById(id);
+let edited=false,chars=[],stoi={},counts=[],rowTot=[],genText="",hit=null;
+const show=c=>c==="\n"?"↵":c===" "?"␣":c;
+function build(){
+  const text=$("corpus").value;
+  chars=[...new Set(text)].sort();stoi={};chars.forEach((c,i)=>stoi[c]=i);
+  const V=chars.length;counts=Array.from({length:V},()=>new Array(V).fill(0));
+  const arr=[...text];
+  for(let i=0;i+1<arr.length;i++)counts[stoi[arr[i]]][stoi[arr[i+1]]]++;
+  rowTot=counts.map(r=>r.reduce((a,b)=>a+b,0));
+  let nz=0;counts.forEach(r=>r.forEach(v=>{if(v)nz++}));
+  $("stats").textContent=t(`${arr.length} 个字符 · 词表 V = ${V} · 表大小 ${V}×${V} = ${(V*V).toLocaleString()} 格 · 实际出现过的格子 ${nz}`,
+    `${arr.length} characters · vocabulary V = ${V} · table ${V}×${V} = ${(V*V).toLocaleString()} cells · non-zero cells ${nz}`);
+  // zip view
+  const a=arr.slice(0,14),b=arr.slice(1,15);
+  let h='<table class="mx"><tr><th>text</th>'+a.map(c=>`<td>${esc(show(c))}</td>`).join("")+'</tr><tr><th>text[1:]</th>'+b.map(c=>`<td>${esc(show(c))}</td>`).join("")+'</tr><tr><th>'+t("配对","pair")+'</th>'+a.slice(0,b.length).map((c,i)=>`<td>(${esc(show(c))},${esc(show(b[i]))})</td>`).join("")+'</tr></table>';
+  $("zip").innerHTML=h+`<p class="muted" style="margin:0">${t(`……一共 ${Math.max(arr.length-1,0)} 对，每一对给表里对应的格子 +1。`,`… ${Math.max(arr.length-1,0)} pairs in total; each adds 1 to its cell.`)}</p>`;
+  // selectors: by frequency
+  const freq=chars.map((c,i)=>[c,rowTot[i]]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+  const opts=freq.map(([c,n])=>`<option value="${esc(c)}">${esc(show(c))}（${n}）</option>`).join("");
+  const keepRow=$("rowChar").value,keepStart=$("start").value;
+  $("rowChar").innerHTML=opts;$("start").innerHTML=opts;
+  if(stoi[keepRow]!==undefined&&rowTot[stoi[keepRow]])$("rowChar").value=keepRow;
+  if(stoi[keepStart]!==undefined&&rowTot[stoi[keepStart]])$("start").value=keepStart;
+  const pref=["退","客","r","C"].find(c=>stoi[c]!==undefined&&rowTot[stoi[c]]);
+  if(pref){if(stoi[keepRow]===undefined)$("rowChar").value=pref;if(stoi[keepStart]===undefined)$("start").value=pref==="退"?"客":pref;}
+  renderRow();resetGen();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function bars(i,mark){
+  const tot=rowTot[i];const row=counts[i].map((n,j)=>[j,n]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,10);
+  return row.map(([j,n])=>`<div class="bar${mark===chars[j]?' hit':''}"><span>${esc(show(chars[j]))}</span><span class="b"><i style="width:${(n/tot*100).toFixed(1)}%"></i></span><span class="v">${n}/${tot} = ${(n/tot).toFixed(2)}</span></div>`).join("");
+}
+function renderRow(){const c=$("rowChar").value;const i=stoi[c];if(i===undefined)return;
+  $("rowInfo").textContent=t(`第 ${i} 行，出现在“前一个字”位置 ${rowTot[i]} 次`,`row ${i}; appears as “previous” ${rowTot[i]} times`);
+  $("rowBars").innerHTML=bars(i);}
+function resetGen(){genText=$("start").value||"";hit=null;renderGen()}
+function renderGen(){
+  const arr=[...genText];$("gen").innerHTML=arr.map((c,k)=>`<span class="${k===arr.length-1?'cur':''}">${esc(c==="\n"?"↵\n":c)}</span>`).join("");
+  const last=arr[arr.length-1];const i=stoi[last];
+  if(i===undefined||!rowTot[i]){$("genRowCap").textContent=t("这个字后面没有出现过任何字，无法继续。","Nothing ever follows this character; cannot continue.");$("genBars").innerHTML="";return}
+  $("genRowCap").textContent=t(`下一步只看「${show(last)}」这一行：`,`The next draw only looks at the row of “${show(last)}”:`);
+  $("genBars").innerHTML=bars(i,hit);
+}
+function step(){const arr=[...genText];const i=stoi[arr[arr.length-1]];if(i===undefined||!rowTot[i])return false;
+  let r=Math.random()*rowTot[i];for(let j=0;j<counts[i].length;j++){r-=counts[i][j];if(r<0){hit=chars[j];genText+=chars[j];return true}}return false}
+$("one").onclick=()=>{step();renderGen()};
+$("many").onclick=()=>{let k=0;const tm=setInterval(()=>{if(!step()||++k>=30)clearInterval(tm);renderGen()},120)};
+$("start").onchange=resetGen;$("rowChar").onchange=renderRow;
+$("corpus").oninput=()=>{edited=true;build()};
+$("resetCorpus").onclick=()=>{edited=false;$("corpus").value=SAMPLE[L()];build()};
+window.addEventListener("langchange",()=>{if(!edited)$("corpus").value=SAMPLE[L()];build()});
+document.addEventListener("DOMContentLoaded",()=>{$("corpus").value=SAMPLE[L()];build()});
+}
+</script>
+</body>
+</html>

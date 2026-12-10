@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Self-Attention 逐步计算 | LLM Visual Notes</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/common.js"></script>
+</head>
+<body>
+<nav class="top">
+  <a class="home" href="../../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
+  <span class="sp"></span>
+  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+</nav>
+<main>
+<h1><span class="zh">02 · Self-Attention：一步一步算出注意力权重</span><span class="en">02 · Self-Attention, computed step by step</span></h1>
+<p class="lead"><span class="zh">4 个词，每个词一个 8 维向量。看它们怎样变成 Q、K、V，怎样两两打分、缩放、softmax，最后混合出新向量。每个数字都由页面实时计算。</span><span class="en">Four tokens, each an 8-dim vector. Watch them become Q, K and V, get scored pairwise, scaled, softmaxed, and mixed into new vectors. Every number is computed live on this page.</span></p>
+<div class="card"><b><span class="zh">先分清两种“权重”</span><span class="en">Two different “weights”</span></b>
+<p style="margin:6px 0 0"><span class="zh"><code>W_Q</code>、<code>W_K</code>、<code>W_V</code> 是<b>参数</b>：训练出来、存在模型文件里。<b>注意力权重</b>不是参数：每输入一句话，就现场算出一张 T×T 的表。这一页讲的就是这张表是怎么算出来的。</span><span class="en"><code>W_Q</code>, <code>W_K</code>, <code>W_V</code> are <b>parameters</b>: learned in training and stored in the model file. <b>Attention weights</b> are not parameters: a fresh T×T table is computed for every input. This page shows how that table is computed.</span></p></div>
+
+<div class="row"><span class="muted"><span class="zh">看哪个词：</span><span class="en">Focus token:</span></span><span id="who"></span></div>
+<div class="steps" id="steps"></div>
+<div id="stage"></div>
+<div class="row"><button id="prev"><span class="zh">← 上一步</span><span class="en">← Back</span></button><button id="next"><span class="zh">下一步 →</span><span class="en">Next →</span></button></div>
+
+<h2><span class="zh">这一课带走什么</span><span class="en">Takeaways</span></h2>
+<ul>
+<li><span class="zh">同一个 x 乘三个不同的矩阵，得到 q、k、v 三个“分身”。</span><span class="en">One x times three different matrices gives three “views”: q, k, v.</span></li>
+<li><span class="zh">注意力权重 = softmax(q·k / √d)，每一行加起来等于 1，表示“这个词从每个词那里借多少信息”。</span><span class="en">Attention weights = softmax(q·k / √d); each row sums to 1 and says how much this token borrows from each token.</span></li>
+<li><span class="zh">新向量 = 按权重混合所有词的 v。这里的 W 是随机的、没训练过，所以权重几乎平均分配。“该关注谁”是训练出来的。</span><span class="en">New vector = weighted mix of every token's v. Here W is random and untrained, so the weights are nearly uniform. What to attend to is learned in training.</span></li>
+</ul>
+<footer><span class="zh">示例：4 个词与 8 维手工语义向量改编自 深维 LLM 课程 1.1.3 / 1.3.3 的教学示例；投影矩阵为 PyTorch <code>torch.manual_seed(42)</code> 下 <code>nn.Linear(8, 8, bias=False)</code> 的随机初始化，按 x·W 的方向展示。可视化与代码以 MIT 协议开源。</span><span class="en">Example: the four tokens and 8-dim hand-made vectors are adapted from a teaching example in the 深维 LLM course (1.1.3 / 1.3.3). Projections are PyTorch <code>nn.Linear(8, 8, bias=False)</code> initialized with <code>torch.manual_seed(42)</code>, shown as x·W. Visualizations and code are MIT licensed.</span></footer>
+</main>
+<script>
+{
+const T={zh:["输送泵","承诺送达","没到","退款"],en:["pump","promised delivery","not arrived","refund"]};
+const DIM={zh:["产品","承诺","延误","诉求","金钱","物流","情绪","名词性"],en:["product","promise","delay","request","money","logistics","emotion","noun-ness"]};
+const X=[[1.0,0.0,0.0,0.0,0.3,0.3,0.0,1.0],[0.2,1.0,0.3,0.1,0.0,0.8,0.0,0.4],[0.1,0.5,1.0,0.3,0.0,0.7,0.6,0.0],[0.2,0.1,0.8,1.0,0.9,0.1,0.5,0.3]];
+const W={Q:[[0.2703,0.3117,0.2725,-0.2791,0.273,0.095,0.1795,0.1118],[0.2935,-0.2594,0.0523,-0.163,0.0588,-0.0959,-0.2155,-0.0062],[-0.0828,0.3073,-0.1651,-0.0998,-0.1148,0.1488,-0.35,0.2767],[0.3248,0.0662,0.0901,-0.2126,0.2185,0.3157,-0.1366,-0.2512],[-0.0775,0.2612,-0.1629,0.0334,0.0551,0.2044,-0.2712,0.0223],[0.0713,0.0479,-0.0415,-0.3492,0.2857,-0.1546,0.2901,-0.2413],[-0.1721,0.1705,-0.1436,0.3193,0.0387,0.2041,0.1018,0.109],[0.2076,-0.0499,0.2345,-0.3003,-0.1115,0.0633,0.1464,-0.1218]],
+K:[[0.1083,0.3402,-0.1826,-0.1784,0.3237,0.0083,0.109,0.001],[-0.0737,-0.2918,-0.241,0.1078,-0.1193,-0.2415,-0.3298,-0.1316],[0.2932,-0.3507,0.1876,0.0747,-0.1253,-0.3,-0.2322,-0.0245],[-0.2096,-0.2766,-0.1429,-0.0901,-0.3421,-0.1947,-0.1177,-0.2396],[-0.2109,-0.2378,0.2146,0.2107,-0.2025,-0.3094,0.0553,-0.2427],[-0.2109,0.1432,-0.0839,0.2403,0.0883,-0.2251,-0.3111,-0.2063],[0.318,0.1266,0.2022,-0.2564,-0.0467,0.3534,-0.1523,-0.121],[0.1178,0.2938,-0.2747,-0.1888,-0.2566,0.0668,-0.2117,-0.2791]],
+V:[[0.2964,-0.2935,-0.061,-0.0387,0.3214,0.0788,-0.2641,0.1845],[-0.0702,-0.3515,0.0738,-0.2646,0.0777,-0.1956,0.1261,0.1858],[0.3042,0.1012,0.1825,0.322,0.0455,-0.1789,0.2737,0.1322],[0.1102,-0.0772,0.2854,-0.2595,-0.3116,-0.0169,-0.3328,-0.0621],[-0.2994,0.1376,0.3221,0.189,0.1484,0.1974,0.0821,-0.0936],[0.2447,-0.2901,-0.2803,0.1243,-0.053,-0.0903,0.1826,0.0378],[-0.0973,0.2625,0.089,0.1149,-0.162,-0.2017,0.0641,-0.0625],[-0.1355,-0.2595,-0.1521,-0.1911,0.3037,-0.1211,-0.1259,-0.1054]]};
+const mm=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,x,i)=>s+x*B[i][j],0)));
+const P={Q:mm(X,W.Q),K:mm(X,W.K),V:mm(X,W.V)};
+const D=8,SQ=Math.sqrt(D);
+const tok=()=>T[L()],dims=()=>DIM[L()],vd=()=>[1,2,3,4,5,6,7,8].map(i=>t("维","d")+i);
+const f=v=>(v<0?"−":"")+Math.abs(v).toFixed(2),f3=v=>(v<0?"−":"")+Math.abs(v).toFixed(3);
+const bg=v=>{const a=Math.min(Math.abs(v),1)*0.45;return `background:rgba(var(${v>=0?'--pos':'--neg'}),${a.toFixed(2)})`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function tbl(M,rl,cl,o={}){let h='<div class="scroll"><table class="mx"><tr><th></th>'+cl.map(c=>`<th>${esc(c)}</th>`).join("")+(o.sum?`<th>${t("求和","sum")}</th>`:'')+'</tr>';
+  M.forEach((r,i)=>{h+=`<tr class="${o.hr===i?'hr':''}"><td class="rl">${esc(rl[i])}</td>`+r.map((v,j)=>`<td class="${o.hc===j?'hc':''}" style="${bg(v)}">${f(v)}</td>`).join("")+(o.sum?`<td class="sum">${f(o.sum[i])}</td>`:'')+'</tr>'});return h+'</table></div>'}
+let who=3,step=0,mat="Q",col=0;
+const ST=()=>[t("1 输入 X","1 Input X"),t("2 投影","2 Project"),t("3 Q K V","3 Q K V"),t("4 打分","4 Score"),t("5 ÷√8","5 ÷√8"),t("6 softmax","6 softmax"),t("7 混合 V","7 Mix V")];
+const raw=()=>tok().map((_,j)=>P.Q[who].reduce((s,x,i)=>s+x*P.K[j][i],0));
+function wts(){const s=raw().map(v=>v/SQ),e=s.map(Math.exp),z=e.reduce((a,b)=>a+b,0);return{s,e,z,w:e.map(v=>v/z)}}
+function render(){
+  const tk=tok(),w=tk[who];
+  document.getElementById("who").innerHTML=tk.map((x,i)=>`<button data-w="${i}" class="${i===who?'sel':''}">${esc(x)}</button>`).join(" ");
+  document.getElementById("steps").innerHTML=ST().map((x,i)=>`<button data-s="${i}" class="${i===step?'sel':''}">${x}</button>`).join("");
+  let h="";
+  if(step===0){h=`<h3>${t("输入 X：4 个词 × 8 维","Input X: 4 tokens × 8 dims")}</h3><p class="muted">${t(`手工写的语义向量，每一列是一个含义维度。蓝色为正、橙色为负，颜色越深绝对值越大。「${w}」那一行已框出。`,`Hand-made semantic vectors; each column is a meaning dimension. Blue = positive, orange = negative, darker = larger. The row for “${w}” is outlined.`)}</p>`+tbl(X,tk,dims(),{hr:who})}
+  else if(step===1){const x=X[who],Wm=W[mat],r=P[mat][who],lc=mat.toLowerCase();
+    h=`<h3>${t(`投影：「${w}」的 x × W<sub>${mat}</sub> = ${lc}`,`Project: x of “${w}” × W<sub>${mat}</sub> = ${lc}`)}</h3><p class="muted">${t(`${lc} 的第 ${col+1} 个数 = x 的 8 个数分别乘 W 第 ${col+1} 列的 8 个数，再相加。可以切换矩阵和列。`,`Element ${col+1} of ${lc} = the 8 numbers of x times column ${col+1} of W, summed. Switch the matrix or column below.`)}</p>
+    <div class="row">${["Q","K","V"].map(m=>`<button data-m="${m}" class="${m===mat?'sel':''}">W<sub>${m}</sub></button>`).join("")}<label>${t("列","column")} <input type="range" id="col" min="0" max="7" step="1" value="${col}"></label><b>${col+1}</b></div>`+
+    tbl([x],[w],dims())+`<p class="muted" style="margin:0">W<sub>${mat}</sub> (8×8)</p>`+tbl(Wm,dims(),vd(),{hc:col})+
+    `<div class="calc">${lc}[${col+1}] = ${x.map((xi,i)=>`${xi.toFixed(1)}×${f(Wm[i][col])}`).join(" + ")}\n       = ${f3(r[col])}</div>`+tbl([r],[lc+" ("+w+")"],vd(),{hc:col})}
+  else if(step===2){h=`<h3>${t("每个词都乘一遍：Q、K、V 各是 4×8","Every token, every matrix: Q, K, V are 4×8 each")}</h3><p class="muted">${t("Q：我想找什么。K：我有什么。V：被选中后交出去的内容。","Q: what I am looking for. K: what I contain. V: what I hand over when chosen.")}</p>`+["Q","K","V"].map(m=>`<p class="muted" style="margin:0">${m} = X × W<sub>${m}</sub></p>`+tbl(P[m],tk,vd(),{hr:who})).join("")}
+  else if(step===3){const r=raw(),prod=tk.map((_,j)=>P.Q[who].map((q,i)=>q*P.K[j][i]));
+    h=`<h3>${t(`打分：「${w}」的 q 与每个词的 k 做点积`,`Score: q of “${w}” · k of every token`)}</h3><p class="muted">${t("逐维相乘再求和。最后一列就是原始分数，越大越相关。","Multiply dimension by dimension, then sum. The last column is the raw score; higher means more related.")}</p>`+tbl([P.Q[who]],["q"],vd())+tbl(prod,tk.map(x=>"× k "+x),vd(),{sum:r})}
+  else if(step===4){const r=raw();h=`<h3>${t(`缩放：除以 √8 ≈ ${SQ.toFixed(2)}`,`Scale: divide by √8 ≈ ${SQ.toFixed(2)}`)}</h3><p class="muted">${t("防止维度变大时分数爆炸，让 softmax 不至于只盯住一个词。只改变大小，不改变高低顺序。","Keeps scores from blowing up as dimensions grow, so softmax doesn't lock onto a single token. Changes size, not order.")}</p>`+tk.map((x,j)=>`<div class="calc" style="margin:4px 0">${esc(x)}: ${f3(r[j])} ÷ ${SQ.toFixed(3)} = ${f3(r[j]/SQ)}</div>`).join("")}
+  else if(step===5){const{s,e,z,w:wt}=wts();h=`<h3>${t("softmax：变成加起来为 1 的权重","softmax: weights that sum to 1")}</h3><p class="muted">${t(`对每个分数取 e 的次方，再除以总和 ${z.toFixed(3)}。`,`Exponentiate each score, then divide by the total ${z.toFixed(3)}.`)}</p>`+
+    tk.map((x,j)=>`<div class="bar"><span>${esc(x)}</span><span class="b"><i style="width:${(wt[j]*100).toFixed(1)}%"></i></span><span class="v">e^${f3(s[j])}=${e[j].toFixed(3)} → ${wt[j].toFixed(2)}</span></div>`).join("")+
+    `<p class="muted" style="margin-top:8px">${t("W 没有训练过，分数差距很小，所以权重接近平均。","W is untrained, so scores are close and the weights are nearly uniform.")}</p>`}
+  else{const{w:wt}=wts(),sc=tk.map((_,j)=>P.V[j].map(v=>v*wt[j])),out=vd().map((_,i)=>sc.reduce((s,r)=>s+r[i],0));
+    h=`<h3>${t(`混合 V：按权重把 4 个 v 加起来，得到「${w}」的新向量`,`Mix V: weighted sum of the four v's gives the new vector for “${w}”`)}</h3><p class="muted">${t("这就是“注意力”：按相关度，从每个词那里收集一部分信息，更新自己。","That is attention: gather a share of information from every token, by relevance, to update yourself.")}</p>`+
+    tbl(sc,tk.map((x,j)=>wt[j].toFixed(2)+" × v "+x),vd())+tbl([X[who],out],[t("旧 x","old x"),t("新 out","new out")],vd())}
+  document.getElementById("stage").innerHTML=h;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.w){who=+b.dataset.w;render()}else if(b.dataset.s){step=+b.dataset.s;render()}else if(b.dataset.m){mat=b.dataset.m;render()}
+  else if(b.id==="next"){step=Math.min(6,step+1);render()}else if(b.id==="prev"){step=Math.max(0,step-1);render()}});
+document.addEventListener("input",e=>{if(e.target.id==="col"){col=+e.target.value;render()}});
+window.addEventListener("langchange",render);
+document.addEventListener("DOMContentLoaded",render);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Visual Notes · 大模型可视化笔记</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/common.js"></script>
+<style>
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.lesson{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.lesson:hover{border-color:var(--accent)}
+.lesson .n{font:13px var(--mono);color:var(--accent)}
+.lesson h3{margin:4px 0 6px}
+.lesson p{margin:0;color:var(--sub);font-size:14px}
+.soon{opacity:.55}
+</style>
+</head>
+<body>
+<nav class="top"><span class="home">LLM Visual Notes</span><span class="sp"></span><button data-setlang="zh">中文</button><button data-setlang="en">English</button></nav>
+<main>
+<h1><span class="zh">大模型可视化笔记</span><span class="en">LLM Visual Notes</span></h1>
+<p class="lead"><span class="zh">一个工程师学习大模型的过程中，把每个卡住过的概念做成一张能点、能改、能看见数字流动的网页。不读长文，先看见。</span><span class="en">An engineer's journey into LLMs: every concept that once got me stuck, turned into a page you can click, tweak, and watch the numbers flow through. See it before you read it.</span></p>
+<div class="lessons">
+  <a class="lesson" href="lessons/01-bigram/"><span class="n">01</span><h3><span class="zh">Bigram：最小的语言模型</span><span class="en">Bigram: the smallest LM</span></h3><p><span class="zh">数数、变概率、按概率抽签：语言模型最底层的那件事。</span><span class="en">Count, normalize, sample: the one thing every language model does.</span></p></a>
+  <a class="lesson" href="lessons/02-self-attention/"><span class="n">02</span><h3><span class="zh">Self-Attention 逐步计算</span><span class="en">Self-Attention, step by step</span></h3><p><span class="zh">X → Q/K/V → 打分 → ÷√d → softmax → 混合 V，每个数字都看得见。</span><span class="en">X → Q/K/V → scores → ÷√d → softmax → mix V, with every number visible.</span></p></a>
+  <div class="lesson soon"><span class="n">03</span><h3><span class="zh">即将更新：Causal Mask 与多头注意力</span><span class="en">Coming next: causal mask and multi-head</span></h3><p><span class="zh">跟着学习进度持续更新。</span><span class="en">Updated as the learning goes on.</span></p></div>
+</div>
+<footer><span class="zh">纯静态页面，无需安装，打开即用。源码：</span><span class="en">Plain static pages, nothing to install. Source: </span><a href="https://github.com/">GitHub</a> · MIT</footer>
+</main>
+</body>
+</html>
