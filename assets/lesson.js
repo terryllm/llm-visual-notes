@@ -1,0 +1,109 @@
+// Shared lesson toolkit. Design rules (see README "Design"):
+// - step title = the takeaway; subtitle = the conditions (data, seed, sizes)
+// - one focal colour (blue); context is grey; orange only for "attention / risk / negative"
+// - numbers on position/length; heatmaps show colour AND the number; reference lines are light and dashed
+(function () {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (v, d = 2) => {
+    if (v === null || v === undefined || Number.isNaN(v)) return "–";
+    if (v === Infinity) return "∞";
+    if (v === -Infinity) return "−∞";
+    return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+  };
+  const big = (v) => Math.round(v).toLocaleString("en-US");
+  // signed values: blue (+) / orange (−); sequential: blue only
+  function cellBg(v, mode, max) {
+    if (v === -Infinity || v === Infinity || v === null || Number.isNaN(v)) return "background:var(--panel)";
+    const m = max || 1;
+    const a = Math.min(Math.abs(v) / m, 1) * 0.55;
+    if (mode === "seq") return `background:rgba(var(--pos),${(0.04 + a).toFixed(2)})`;
+    return `background:rgba(var(${v >= 0 ? "--pos" : "--neg"}),${a.toFixed(2)})`;
+  }
+  // table / heatmap. o: {hr, hc, mode:'div'|'seq'|'none', max, d, sum, sumLabel, dim:true (grey non-focus rows), fmt}
+  function tbl(M, rl, cl, o = {}) {
+    const mode = o.mode || "div", d = o.d === undefined ? 2 : o.d, fmt = o.fmt || ((v) => num(v, d));
+    const max = o.max || Math.max(...M.flat().filter((v) => Number.isFinite(v)).map(Math.abs), 1e-9);
+    let h = '<div class="scroll"><table class="mx"><tr><th></th>' + cl.map((c) => `<th>${esc(c)}</th>`).join("") + (o.sum ? `<th>${esc(o.sumLabel || "Σ")}</th>` : "") + "</tr>";
+    M.forEach((r, i) => {
+      const dim = o.dim && o.hr !== undefined && o.hr !== i;
+      h += `<tr class="${o.hr === i ? "hr" : ""}${dim ? " dimrow" : ""}"><td class="rl">${esc(rl[i])}</td>` +
+        r.map((v, j) => `<td class="${o.hc === j ? "hc" : ""}" style="${mode === "none" ? "" : cellBg(v, mode, max)}">${fmt(v, i, j)}</td>`).join("") +
+        (o.sum ? `<td class="sum">${fmt(o.sum[i])}</td>` : "") + "</tr>";
+    });
+    return h + "</table></div>";
+  }
+  // horizontal bars on a shared zero baseline. items: [{label, value, text, focus, warn}], o: {max, ref:{value,label}}
+  function bars(items, o = {}) {
+    const max = o.max || Math.max(...items.map((x) => x.value), 1e-9);
+    const ref = o.ref ? `<i class="ref" style="left:${Math.min(o.ref.value / max * 100, 100).toFixed(1)}%" title="${esc(o.ref.label || "")}"></i>` : "";
+    const rows = items.map((x) => `<div class="bar${x.focus ? " hit" : ""}${x.warn ? " warn" : ""}"><span>${esc(x.label)}</span><span class="b">${ref}<i style="width:${Math.max(0, Math.min(x.value / max * 100, 100)).toFixed(1)}%"></i></span><span class="v">${x.text !== undefined ? x.text : num(x.value)}</span></div>`).join("");
+    const lg = o.ref && o.ref.label ? `<p class="muted reflabel">┆ ${esc(o.ref.label)}</p>` : "";
+    return rows + lg;
+  }
+  // SVG line chart. series: [{name, xs, ys, focus, warn, dash}], o: {w,h,xlabel,ylabel,logx,logy,refs:[{y,label}],xrefs:[{x,label}],yfmt,xfmt,ymin,ymax}
+  function lineChart(series, o = {}) {
+    const W = o.w || 720, H = o.h || 300, L = 56, R = 120, T = 16, B = 40;
+    const tx = (v) => (o.logx ? Math.log10(v) : v), ty = (v) => (o.logy ? Math.log10(v) : v);
+    const xs = series.flatMap((s) => s.xs).map(tx), ys = series.flatMap((s) => s.ys).filter(Number.isFinite).map(ty);
+    (o.refs || []).forEach((r) => ys.push(ty(r.y)));
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = o.ymin !== undefined ? ty(o.ymin) : Math.min(...ys), y1 = o.ymax !== undefined ? ty(o.ymax) : Math.max(...ys);
+    if (o.ymin === undefined && !o.logy && y0 > 0 && y0 < (y1 - y0) * 0.6) y0 = 0;
+    if (y1 === y0) y1 = y0 + 1;
+    const px = (v) => L + (tx(v) - x0) / (x1 - x0 || 1) * (W - L - R), py = (v) => T + (1 - (ty(v) - y0) / (y1 - y0)) * (H - T - B);
+    const yf = o.yfmt || ((v) => (Math.abs(v) >= 100 ? Math.round(v) : +v.toFixed(2))), xf = o.xfmt || ((v) => v);
+    let g = "";
+    for (let k = 0; k <= 4; k++) { const vv = y0 + (y1 - y0) * k / 4, val = o.logy ? 10 ** vv : vv, y = T + (1 - k / 4) * (H - T - B); g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="tick" x="${L - 6}" y="${y + 4}" text-anchor="end">${esc(yf(val))}</text>`; }
+    const xt = o.xticks || (() => { const a = []; for (let k = 0; k <= 4; k++) { const vv = x0 + (x1 - x0) * k / 4; a.push(o.logx ? 10 ** vv : vv); } return a; })();
+    xt.forEach((v) => { g += `<text class="tick" x="${px(v)}" y="${H - B + 16}" text-anchor="middle">${esc(xf(v))}</text>`; });
+    (o.refs || []).forEach((r) => { g += `<line class="refl" x1="${L}" x2="${W - R}" y1="${py(r.y)}" y2="${py(r.y)}"/><text class="reft" x="${W - R + 4}" y="${py(r.y) + 4}">${esc(r.label)}</text>`; });
+    (o.xrefs || []).forEach((r) => { g += `<line class="refl" x1="${px(r.x)}" x2="${px(r.x)}" y1="${T}" y2="${H - B}"/><text class="reft" x="${px(r.x) + 4}" y="${T + 10}">${esc(r.label)}</text>`; });
+    const ord = series.slice().sort((a, b) => (a.focus ? 1 : 0) - (b.focus ? 1 : 0));
+    const ends = [];
+    ord.forEach((s) => {
+      const pts = s.xs.map((x, i) => [x, s.ys[i]]).filter((p) => Number.isFinite(p[1]));
+      const d = pts.map((p, i) => `${i ? "L" : "M"}${px(p[0]).toFixed(1)},${py(p[1]).toFixed(1)}`).join("");
+      const cls = s.focus ? "ln focus" : s.warn ? "ln warn" : "ln";
+      g += `<path class="${cls}${s.dash ? " dash" : ""}" d="${d}"/>`;
+      if (s.dots) pts.forEach((p) => { g += `<circle class="${cls}" cx="${px(p[0])}" cy="${py(p[1])}" r="3"/>`; });
+      const last = pts[pts.length - 1]; if (last) ends.push({ y: py(last[1]), x: px(last[0]), s, cls });
+    });
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+    ends.forEach((e) => { g += `<text class="lab ${e.cls.replace("ln", "").trim()}" x="${e.x + 6}" y="${e.y + 4}">${esc(e.s.name)}</text>`; });
+    g += `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
+    if (o.xlabel) g += `<text class="axl" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">${esc(o.xlabel)}</text>`;
+    if (o.ylabel) g += `<text class="axl" x="12" y="${T + (H - T - B) / 2}" transform="rotate(-90 12 ${T + (H - T - B) / 2})" text-anchor="middle">${esc(o.ylabel)}</text>`;
+    return `<div class="fig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "chart")}">${g}</svg></div>`;
+  }
+  // vector chips: one row of numbers with optional highlight
+  const vec = (v, d = 2, hi) => `<span class="vec">[${v.map((x, i) => `<b class="${hi === i ? "hc" : ""}">${num(x, d)}</b>`).join(", ")}]</span>`;
+  const softmax = (a) => { const m = Math.max(...a.filter(Number.isFinite)); const e = a.map((x) => (Number.isFinite(x) ? Math.exp(x - m) : 0)); const z = e.reduce((p, q) => p + q, 0); return e.map((x) => x / z); };
+
+  // Stepper. cfg: {steps:[{nav:()=>label, title:()=>takeaway, cond:()=>conditions, body:()=>html, after:()=>void}], mount:'#id', focus:{label:()=>str, items:()=>[{id,label}], get:()=>id, set:(id)=>void}}
+  function stepper(cfg) {
+    const root = document.querySelector(cfg.mount || "#lesson");
+    let i = 0;
+    try { const h = +location.hash.replace("#step-", ""); if (h >= 1 && h <= cfg.steps.length) i = h - 1; } catch (e) {}
+    root.innerHTML = '<div class="focusbar row"></div><div class="steps"></div><div class="stage"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
+    const fb = root.querySelector(".focusbar"), sb = root.querySelector(".steps"), st = root.querySelector(".stage"), cnt = root.querySelector(".cnt");
+    function render() {
+      const s = cfg.steps[i];
+      if (cfg.focus && !s.noFocus) { fb.style.display = ""; fb.innerHTML = `<span class="muted">${esc(cfg.focus.label())}</span>` + cfg.focus.items().map((x) => `<button data-focus="${esc(x.id)}" class="${x.id === cfg.focus.get() ? "sel" : ""}">${esc(x.label)}</button>`).join(""); } else fb.style.display = "none";
+      sb.innerHTML = cfg.steps.map((x, k) => `<button data-step="${k}" class="${k === i ? "sel" : ""}">${k + 1} ${esc(x.nav())}</button>`).join("");
+      st.innerHTML = `<h3 class="take">${s.title()}</h3>${s.cond ? `<p class="cond">${s.cond()}</p>` : ""}<div class="body">${s.body()}</div>`;
+      root.querySelector('[data-nav="-1"]').textContent = t("← 上一步", "← Back");
+      root.querySelector('[data-nav="1"]').textContent = t("下一步 →", "Next →");
+      cnt.textContent = `${i + 1} / ${cfg.steps.length}`;
+      if (s.after) s.after(st);
+    }
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || !root.contains(b)) return;
+      if (b.dataset.step) { i = +b.dataset.step; } else if (b.dataset.nav) { i = Math.max(0, Math.min(cfg.steps.length - 1, i + +b.dataset.nav)); } else if (b.dataset.focus !== undefined && cfg.focus) { cfg.focus.set(b.dataset.focus); } else return;
+      try { history.replaceState(null, "", "#step-" + (i + 1)); } catch (err) {}
+      render();
+    });
+    window.addEventListener("langchange", render);
+    render();
+    return { render, go: (k) => { i = k; render(); } };
+  }
+  window.LV = { esc, num, big, tbl, bars, lineChart, vec, softmax, stepper, cellBg };
+})();

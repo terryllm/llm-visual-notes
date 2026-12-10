@@ -1,4 +1,4 @@
-"""Regenerate the numbers used in lessons/02-self-attention (PyTorch).
+"""Regenerate the numbers used in lessons/04-self-attention (PyTorch).
 
 pip install torch
 python scripts/02_self_attention_values.py
