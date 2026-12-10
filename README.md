@@ -10,7 +10,7 @@
 
 | # | 主题 | 你会看到 |
 |---|---|---|
-| 01 | [Bigram：最小的语言模型](lessons/01-bigram/) | 拉链配对 `zip(text, text[1:])`、V×V 计数表、一行概率、按概率抽签生成 |
+| 01 | [Bigram：最小的语言模型](lessons/01-bigram/) | 7 步逐步演示：课本 → 编号 → 拉链配对 → 数数 → 变概率 → 抽一次 → 接龙 |
 | 02 | [Self-Attention 逐步计算](lessons/02-self-attention/) | X → Q/K/V 投影、q·k 打分、÷√d、softmax、按权重混合 V，每个数字实时计算 |
 | 03 | 即将更新：Causal Mask 与多头注意力 | |
 
@@ -43,7 +43,7 @@ An engineer's journey into LLMs: every concept that once got me stuck, turned in
 
 | # | Topic | What you'll see |
 |---|---|---|
-| 01 | [Bigram: the smallest language model](lessons/01-bigram/) | zipping `text` with `text[1:]`, the V×V count table, one probability row, sampling |
+| 01 | [Bigram: the smallest language model](lessons/01-bigram/) | 7-step walkthrough: corpus → number → zip pairs → count → normalize → draw once → generate |
 | 02 | [Self-Attention, step by step](lessons/02-self-attention/) | X → Q/K/V, q·k scores, ÷√d, softmax, weighted mix of V, all computed live |
 | 03 | Coming next: causal mask and multi-head attention | |
 
