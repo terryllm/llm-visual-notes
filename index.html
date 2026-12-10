@@ -4,29 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LLM Visual Notes · 大模型可视化笔记</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/common.js"></script>
 <style>
-.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
-.lesson{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:12px}
+.lesson{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .lesson:hover{border-color:var(--accent)}
 .lesson .n{font:13px var(--mono);color:var(--accent)}
-.lesson h3{margin:4px 0 6px}
-.lesson p{margin:0;color:var(--sub);font-size:14px}
-.soon{opacity:.55}
+.lesson h3{margin:4px 0 0;font-size:16px;line-height:1.45}
 </style>
 </head>
 <body>
 <nav class="top"><span class="home">LLM Visual Notes</span><span class="sp"></span><button data-setlang="zh">中文</button><button data-setlang="en">English</button></nav>
 <main>
 <h1><span class="zh">大模型可视化笔记</span><span class="en">LLM Visual Notes</span></h1>
-<p class="lead"><span class="zh">一个工程师学习大模型的过程中，把每个卡住过的概念做成一张能点、能改、能看见数字流动的网页。不读长文，先看见。</span><span class="en">An engineer's journey into LLMs: every concept that once got me stuck, turned into a page you can click, tweak, and watch the numbers flow through. See it before you read it.</span></p>
+<p class="lead"><span class="zh">一个工程师学习大模型的过程中，把每个卡住过的概念做成一张能点、能改、能看见数字流动的网页。不读长文，一步一步点“下一步”。</span><span class="en">An engineer's journey into LLMs: every concept that once got me stuck, turned into a page you can click, tweak and watch the numbers flow through. No long reads: just press “Next”.</span></p>
+<h2><span class="zh">语言模型与 Transformer 手撕</span><span class="en">Language models and the Transformer, by hand</span></h2>
 <div class="lessons">
-  <a class="lesson" href="lessons/01-bigram/"><span class="n">01</span><h3><span class="zh">Bigram：最小的语言模型</span><span class="en">Bigram: the smallest LM</span></h3><p><span class="zh">数数、变概率、按概率抽签：语言模型最底层的那件事。</span><span class="en">Count, normalize, sample: the one thing every language model does.</span></p></a>
-  <a class="lesson" href="lessons/02-self-attention/"><span class="n">02</span><h3><span class="zh">Self-Attention 逐步计算</span><span class="en">Self-Attention, step by step</span></h3><p><span class="zh">X → Q/K/V → 打分 → ÷√d → softmax → 混合 V，每个数字都看得见。</span><span class="en">X → Q/K/V → scores → ÷√d → softmax → mix V, with every number visible.</span></p></a>
-  <div class="lesson soon"><span class="n">03</span><h3><span class="zh">即将更新：Causal Mask 与多头注意力</span><span class="en">Coming next: causal mask and multi-head</span></h3><p><span class="zh">跟着学习进度持续更新。</span><span class="en">Updated as the learning goes on.</span></p></div>
+  <a class="lesson" href="lessons/01-bigram/"><span class="n">01 · 1.3.1</span><h3><span class="zh">最小的语言模型：数数、变概率、抽签</span><span class="en">The smallest language model: count, normalize, draw</span></h3></a>
+  <a class="lesson" href="lessons/02-perplexity-tokenizer/"><span class="n">02 · 1.3.1</span><h3><span class="zh">困惑度与 Tokenizer：模型眼里的“字”</span><span class="en">Perplexity and the tokenizer</span></h3></a>
+  <a class="lesson" href="lessons/03-transformer-overview/"><span class="n">03 · 1.3.2</span><h3><span class="zh">一个 token 的旅行，参数都去哪了</span><span class="en">One token's journey and where the parameters live</span></h3></a>
+  <a class="lesson" href="lessons/04-self-attention/"><span class="n">04 · 1.3.3</span><h3><span class="zh">Self-Attention 逐步计算</span><span class="en">Self-attention, step by step</span></h3></a>
+  <a class="lesson" href="lessons/05-mask-multihead/"><span class="n">05 · 1.3.3</span><h3><span class="zh">缩放、Causal Mask 与多头注意力</span><span class="en">Scaling, causal mask, multi-head</span></h3></a>
+  <a class="lesson" href="lessons/06-attention-variants/"><span class="n">06 · 1.3.4</span><h3><span class="zh">MHA / MQA / GQA / MLA 与 KV 显存账</span><span class="en">MHA / MQA / GQA / MLA and the KV bill</span></h3></a>
+  <a class="lesson" href="lessons/07-minigpt/"><span class="n">07 · 1.3.5</span><h3><span class="zh">Transformer Block 与最小 GPT</span><span class="en">The Transformer block and a minimal GPT</span></h3></a>
+  <a class="lesson" href="lessons/08-positional-encoding/"><span class="n">08 · 1.3.6</span><h3><span class="zh">位置编码：RoPE 的表针</span><span class="en">Positional encoding: RoPE's clock hands</span></h3></a>
 </div>
-<footer><span class="zh">纯静态页面，无需安装，打开即用。源码：</span><span class="en">Plain static pages, nothing to install. Source: </span><a href="https://github.com/terryllm/llm-visual-notes">terryllm/llm-visual-notes</a> · MIT</footer>
+<h2><span class="zh">推理与现代架构</span><span class="en">Inference and modern architectures</span></h2>
+<div class="lessons">
+  <a class="lesson" href="lessons/09-kv-cache/"><span class="n">09 · 1.4.1</span><h3><span class="zh">KV Cache：每个字不再重抄前文</span><span class="en">KV cache: stop re-reading the prefix</span></h3></a>
+  <a class="lesson" href="lessons/10-llama3/"><span class="n">10 · 1.4.2</span><h3><span class="zh">Llama 3：从 MiniGPT 只差 5 个改动</span><span class="en">Llama 3: five diffs from MiniGPT</span></h3></a>
+  <a class="lesson" href="lessons/11-decoding/"><span class="n">11 · 1.4.3</span><h3><span class="zh">解码策略：模型打分，你来挑字</span><span class="en">Decoding: the model scores, you choose</span></h3></a>
+  <a class="lesson" href="lessons/12-long-context/"><span class="n">12 · 1.4.4</span><h3><span class="zh">长上下文与外推</span><span class="en">Long context and extrapolation</span></h3></a>
+  <a class="lesson" href="lessons/13-moe/"><span class="n">13 · 1.4.5</span><h3><span class="zh">MoE：参数和算力两笔账</span><span class="en">MoE: two separate bills</span></h3></a>
+</div>
+<h2><span class="zh">怎么看</span><span class="en">How to read</span></h2>
+<p class="muted"><span class="zh">每一步的标题就是结论，副标题写明数据和条件；蓝色是焦点，灰色是背景，橙色表示风险或负值；虚线是参照线。数字来自真实运行（课程配套代码的运行记录，或页面里按公式实时计算），每页底部注明来源。</span><span class="en">Each step's title is the takeaway and its subtitle states the data and conditions; blue is the focus, grey is context, orange marks risk or negatives; dashed lines are references. Numbers come from real runs (recorded runs of the course code, or live in-page computation), with sources at the bottom of each page.</span></p>
+<footer><span class="zh">纯静态页面，无需安装。源码：</span><span class="en">Plain static pages, nothing to install. Source: </span><a href="https://github.com/terryllm/llm-visual-notes">terryllm/llm-visual-notes</a> · MIT</footer>
 </main>
 </body>
 </html>

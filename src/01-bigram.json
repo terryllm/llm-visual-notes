@@ -1,0 +1,5 @@
+{"chapter":"1.3.1","prev":"","next":"02-perplexity-tokenizer",
+"title":["Bigram：最小的语言模型","Bigram: the smallest language model"],
+"lead":["编号 → 配对 → 数数 → 变概率 → 抽签 → 接龙。所有数字都由页面对示例文本实时计算，也可以换成你自己的文字。","Number → pair → count → normalize → draw → generate. Every number is computed live from the sample text, which you can replace with your own."],
+"takeaways":[["“训练” bigram 只是数数：数每个字后面跟了什么字。","“Training” a bigram model is just counting what follows each character."],["每一步输出一张概率表，生成就是反复抽签。ChatGPT 也一样，只是它看前面所有的字，用神经网络现场算出这张表。","Each step outputs a probability table and generation is repeated drawing. ChatGPT does the same, but it looks at every previous token and computes the table with a neural network."],["只看 1 个字，所以相邻两字都顺，整句却不通。","Seeing only one character makes each adjacent pair fluent and the sentence meaningless."]],
+"credit":["示例文本为本项目原创；所有数值由页面实时计算。可视化与代码以 MIT 协议开源。","Sample text is original to this project; all numbers are computed live. Visualizations and code are MIT licensed."]}

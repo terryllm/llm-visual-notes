@@ -1,0 +1,5 @@
+{"chapter":"1.3.2","prev":"02-perplexity-tokenizer","next":"04-self-attention",
+"title":["Transformer 全景：一个 token 的旅行","The Transformer at a glance: one token's journey"],
+"lead":["五站：查表 → N 个 Block → Norm → LM Head → logits。再算一笔账：一个 1.5B 模型的参数都去了哪里。","Five stations: lookup → N blocks → norm → LM head → logits. Then the bill: where a 1.5B model's parameters actually live."],
+"takeaways":[["大模型 = 同一个 Block 重复 N 遍，两头各接一张查询表；形状只在两头变。","A large model is one block repeated N times with a lookup table at each end; shapes only change at the ends."],["Attention 是唯一让 token 之间交换信息的部件；FFN 只加工每个 token 自己，却拿走了约 75% 的参数。","Attention is the only place tokens exchange information; the FFN works on each token alone yet holds about 75% of the parameters."],["训练一次前向就并行学会所有位置；推理只能一个 token 一个 token 地排队。","Training learns every position in one parallel pass; inference must queue one token at a time."]],
+"credit":["参数数值按 Qwen2.5-1.5B-Instruct 的 config.json 逐项计算，与课程 1.3.2 配套脚本的运行结果（1,543,714,304）一致。可视化为本项目原创。","Parameter counts are computed from Qwen2.5-1.5B-Instruct's config.json and match the course's 1.3.2 script output (1,543,714,304). Visualizations are original."]}

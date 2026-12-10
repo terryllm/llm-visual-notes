@@ -3,35 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>01 · Bigram 语言模型 | LLM Visual Notes</title>
+<title>01 · Bigram：最小的语言模型 | LLM Visual Notes</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="../../assets/common.js"></script>
+<script src="../../assets/lesson.js"></script>
 </head>
 <body>
 <nav class="top">
   <a class="home" href="../../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
   <span class="sp"></span>
+  
+  <a href="../02-perplexity-tokenizer/"><span class="zh">下一课</span><span class="en">Next</span></a>
   <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
 </nav>
 <main>
-<h1><span class="zh">01 · Bigram：一步一步造出最小的语言模型</span><span class="en">01 · Bigram: build the smallest language model, step by step</span></h1>
-<p class="lead"><span class="zh">编号 → 配对 → 数数 → 变概率 → 抽签 → 接龙。每个数字都在页面里实时计算。</span><span class="en">Number → pair → count → normalize → draw → generate. Every number is computed live on this page.</span></p>
-
-<div class="row"><span class="muted"><span class="zh">看哪个字：</span><span class="en">Focus character:</span></span><span id="focus"></span></div>
-<div class="steps" id="steps"></div>
-<div id="stage"></div>
-<div class="row"><button id="prev"><span class="zh">← 上一步</span><span class="en">← Back</span></button><button id="next"><span class="zh">下一步 →</span><span class="en">Next →</span></button></div>
-
+<p class="muted"><span class="zh">对应课程章节 1.3.1</span><span class="en">Course chapter 1.3.1</span></p>
+<h1><span class="zh">01 · Bigram：最小的语言模型</span><span class="en">01 · Bigram: the smallest language model</span></h1>
+<p class="lead"><span class="zh">编号 → 配对 → 数数 → 变概率 → 抽签 → 接龙。所有数字都由页面对示例文本实时计算，也可以换成你自己的文字。</span><span class="en">Number → pair → count → normalize → draw → generate. Every number is computed live from the sample text, which you can replace with your own.</span></p>
+<div id="lesson"></div>
 <h2><span class="zh">这一课带走什么</span><span class="en">Takeaways</span></h2>
 <ul>
 <li><span class="zh">“训练” bigram 只是数数：数每个字后面跟了什么字。</span><span class="en">“Training” a bigram model is just counting what follows each character.</span></li>
-<li><span class="zh">每一步输出一张<b>概率表</b>，生成就是反复抽签。ChatGPT 也一样，只是它看前面所有的字，用神经网络<b>现场算</b>出这张表。</span><span class="en">Each step outputs a <b>probability table</b>; generation is repeated drawing. ChatGPT does the same, but it looks at every previous token and <b>computes</b> the table with a neural network.</span></li>
-<li><span class="zh">只看 1 个字，所以“相邻两字都顺，整句却不通”。</span><span class="en">Seeing only one character makes each adjacent pair fluent and the sentence meaningless.</span></li>
+<li><span class="zh">每一步输出一张概率表，生成就是反复抽签。ChatGPT 也一样，只是它看前面所有的字，用神经网络现场算出这张表。</span><span class="en">Each step outputs a probability table and generation is repeated drawing. ChatGPT does the same, but it looks at every previous token and computes the table with a neural network.</span></li>
+<li><span class="zh">只看 1 个字，所以相邻两字都顺，整句却不通。</span><span class="en">Seeing only one character makes each adjacent pair fluent and the sentence meaningless.</span></li>
 </ul>
-<footer><span class="zh">示例文本为本项目原创，可在第 1 步替换成你自己的文字。可视化与代码以 MIT 协议开源。</span><span class="en">Sample text is original to this project; replace it with your own in step 1. Visualizations and code are MIT licensed.</span></footer>
+<footer><span class="zh">示例文本为本项目原创；所有数值由页面实时计算。可视化与代码以 MIT 协议开源。</span><span class="en">Sample text is original to this project; all numbers are computed live. Visualizations and code are MIT licensed.</span></footer>
 </main>
 <script>
 {
+const {esc,num,big,tbl,bars,lineChart,vec,softmax,stepper}=LV;
 const SAMPLE={
 zh:`客户：你好，我的订单还没到，能帮我查一下吗？
 客服：您好，请提供一下订单号，我马上为您查询。
@@ -60,89 +61,60 @@ Customer: The item arrived damaged, so I want to return it.
 Agent: Sorry for the trouble. Please upload a photo and we will process the refund soon.
 Customer: I have uploaded the photo.
 Agent: Thanks. The refund request is submitted and should reach you within three business days.
-`};
-const PREF={zh:["退","客","您","订","款","我"],en:["e","r","t","o"," ","C"]};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+`};const PREF={zh:["退","客","您","订","款","我"],en:["e","r","t","o","a","C"]};
 const show=c=>c==="\n"?"↵":c===" "?"␣":c;
-let text="",edited=false,arr=[],chars=[],stoi={},counts=[],rowTot=[],step=0,focus="",gen="",lastDraw=null;
-function build(){
-  arr=[...text];chars=[...new Set(arr)].sort();stoi={};chars.forEach((c,i)=>stoi[c]=i);
-  const V=chars.length;counts=Array.from({length:V},()=>new Array(V).fill(0));
-  for(let i=0;i+1<arr.length;i++)counts[stoi[arr[i]]][stoi[arr[i+1]]]++;
-  rowTot=counts.map(r=>r.reduce((a,b)=>a+b,0));
-  const top=focusChoices();if(!top.includes(focus))focus=top[0]||topChars(1)[0]||"";
-  gen=focus;lastDraw=null;
-}
-function topChars(n,lettersOnly){return chars.map((c,i)=>[c,rowTot[i]]).filter(x=>x[1]>0&&(!lettersOnly||/[\p{L}\p{N}]/u.test(x[0]))).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
-function focusChoices(){const pref=PREF[L()].filter(c=>stoi[c]!==undefined&&rowTot[stoi[c]]&&/[\p{L}\p{N}]/u.test(c));return [...new Set([...pref,...topChars(12,true)])].slice(0,6)}
+let text="",edited=false,arr=[],chars=[],stoi={},counts=[],rowTot=[],focus="",gen="",lastDraw=null;
+function build(){arr=[...text];chars=[...new Set(arr)].sort();stoi={};chars.forEach((c,i)=>stoi[c]=i);
+ const V=chars.length;counts=Array.from({length:V},()=>new Array(V).fill(0));
+ for(let i=0;i+1<arr.length;i++)counts[stoi[arr[i]]][stoi[arr[i+1]]]++;
+ rowTot=counts.map(r=>r.reduce((a,b)=>a+b,0));const top=focusChoices();if(!top.includes(focus))focus=top[0]||"";gen=focus;lastDraw=null}
+const isW=c=>/[\p{L}\p{N}]/u.test(c);
+function topChars(n,w){return chars.map((c,i)=>[c,rowTot[i]]).filter(x=>x[1]>0&&(!w||isW(x[0]))).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
+function focusChoices(){const pref=PREF[L()].filter(c=>stoi[c]!==undefined&&rowTot[stoi[c]]);return [...new Set([...pref,...topChars(12,true)])].slice(0,6)}
 function rowSorted(c){const i=stoi[c];return counts[i].map((n,j)=>[chars[j],n]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])}
-function bars(c,mark,limit=10){const tot=rowTot[stoi[c]];return rowSorted(c).slice(0,limit).map(([d,n])=>`<div class="bar${mark===d?' hit':''}"><span>${esc(show(d))}</span><span class="b"><i style="width:${(n/tot*100).toFixed(1)}%"></i></span><span class="v">${n} / ${tot} = ${(n/tot).toFixed(2)}</span></div>`).join("")}
-function draw(c){const i=stoi[c];const tot=rowTot[i];if(!tot)return null;const r=Math.random();let acc=0;
-  for(const [d,n] of rowSorted(c)){acc+=n/tot;if(r<acc)return{r,d}}const rs=rowSorted(c);return{r,d:rs[rs.length-1][0]}}
-const ST=()=>[t("1 课本","1 Corpus"),t("2 编号","2 Number"),t("3 拉链配对","3 Zip pairs"),t("4 数数","4 Count"),t("5 变概率","5 Normalize"),t("6 抽一次","6 Draw once"),t("7 接龙","7 Generate")];
-function render(){
-  const top=focusChoices();
-  $("focus").innerHTML=top.map(c=>`<button data-f="${esc(c)}" class="${c===focus?'sel':''}">${esc(show(c))}</button>`).join(" ");
-  $("steps").innerHTML=ST().map((x,i)=>`<button data-s="${i}" class="${i===step?'sel':''}">${x}</button>`).join("");
-  const fc=show(focus),fi=stoi[focus],V=chars.length;let h="";
-  if(step===0){
-    h=`<h3>${t("课本：一整条长字符串","The corpus: one long string")}</h3>
-    <p class="muted">${t("不按句子切分，标点和换行（↵）也都是普通的“字”。可以换成你自己的文字。","No sentence splitting. Punctuation and newlines (↵) are ordinary characters too. Paste your own text if you like.")}</p>
-    <textarea id="corpus" rows="7" spellcheck="false" aria-label="corpus">${esc(text)}</textarea>
-    <div class="row"><button id="resetCorpus">${t("恢复示例文本","Restore sample")}</button><span class="muted">${t(`共 ${arr.length} 个字符`,`${arr.length} characters`)}</span></div>
-    <div class="calc">${esc(arr.slice(0,60).map(show).join(""))}…</div>`;
-  }else if(step===1){
-    const sh=chars.slice(0,40);
-    h=`<h3>${t(`编号：${V} 种不同的字，编号 0 到 ${V-1}`,`Number: ${V} distinct characters, ids 0 to ${V-1}`)}</h3>
-    <p class="muted">${t("去重、排序，再依次编号。模型内部只认编号。","Deduplicate, sort, then number them. Inside the model only ids exist.")}</p>
-    <div class="scroll"><table class="mx"><tr><th>${t("字","char")}</th>${sh.map(c=>`<td class="${c===focus?'hc':''}">${esc(show(c))}</td>`).join("")}</tr><tr><th>id</th>${sh.map((c,i)=>`<td class="${c===focus?'hc':''}">${i}</td>`).join("")}</tr></table></div>
-    <div class="calc">stoi["${esc(fc)}"] = ${fi}${fi>=40?t("（不在上面前 40 个里）","  (beyond the first 40 shown)"):""}</div>`;
-  }else if(step===2){
-    const a=arr.slice(0,14),b=arr.slice(1,15);
-    h=`<h3>${t("拉链配对：zip(text, text[1:])","Zip into pairs: zip(text, text[1:])")}</h3>
-    <p class="muted">${t("文本和“错开一位”的自己扣在一起，得到每一对“前一个字 → 后一个字”。","Zip the text with itself shifted by one to get every “previous → next” pair.")}</p>
-    <div class="scroll"><table class="mx"><tr><th>text</th>${a.map(c=>`<td>${esc(show(c))}</td>`).join("")}</tr><tr><th>text[1:]</th>${b.map(c=>`<td>${esc(show(c))}</td>`).join("")}</tr><tr><th>${t("配对","pair")}</th>${b.map((c,i)=>`<td class="${a[i]===focus?'hc':''}">${esc(show(a[i]))}→${esc(show(c))}</td>`).join("")}</tr></table></div>
-    <div class="calc">${t(`……一共 ${Math.max(arr.length-1,0)} 对。其中以「${fc}」开头的有 ${rowTot[fi]} 对。`,`… ${Math.max(arr.length-1,0)} pairs in total; ${rowTot[fi]} of them start with “${fc}”.`)}</div>`;
-  }else if(step===3){
-    const sub=[...new Set([focus,...topChars(7,true)])].slice(0,7);const cols=[...new Set([...rowSorted(focus).slice(0,4).map(x=>x[0]),...sub])].slice(0,9);let nz=0;counts.forEach(r=>r.forEach(v=>{if(v)nz++}));
-    h=`<h3>${t(`数数：每一对在 ${V}×${V} 的表里对应格子 +1`,`Count: each pair adds 1 to a cell of the ${V}×${V} table`)}</h3>
-    <p class="muted">${t("行 = 前一个字，列 = 后一个字。这就是“训练”的全部。下面只截取最常见的几个字。","Row = previous character, column = next. That is all the “training” there is. Only the most common characters are shown.")}</p>
-    <div class="scroll"><table class="mx"><tr><th>${t("前 ＼ 后","prev \\ next")}</th>${cols.map(c=>`<th>${esc(show(c))}</th>`).join("")}</tr>${sub.map(r=>`<tr class="${r===focus?'hr':''}"><td class="rl">${esc(show(r))}</td>${cols.map(c=>{const v=counts[stoi[r]][stoi[c]];return `<td style="${v?`background:rgba(var(--pos),${Math.min(0.15+v/12,0.6).toFixed(2)})`:''}">${v}</td>`}).join("")}</tr>`).join("")}</table></div>
-    <div class="calc">${t(`表共 ${(V*V).toLocaleString()} 格，出现过的只有 ${nz} 格，其余全是 0。`,`${(V*V).toLocaleString()} cells in total; only ${nz} are non-zero.`)}</div>`;
-  }else if(step===4){
-    h=`<h3>${t(`变概率：「${fc}」这一行除以总数 ${rowTot[fi]}`,`Normalize: divide the “${fc}” row by its total ${rowTot[fi]}`)}</h3>
-    <p class="muted">${t("每一行加起来等于 1，就是“这个字后面接什么字”的概率分布。","Each row now sums to 1: the distribution of what follows this character.")}</p>${bars(focus)}`;
-  }else if(step===5){
-    h=`<h3>${t(`抽一次：按「${fc}」那一行的概率掷骰子`,`Draw once: roll a die weighted by the “${fc}” row`)}</h3>
-    <p class="muted">${t("取一个 0 到 1 之间的随机数，看它落在哪一段。概率越大的字，占的段越长。","Pick a random number in [0, 1) and see which segment it lands in. Likelier characters own longer segments.")}</p>
-    <div class="row"><button id="drawOnce">${t("掷一次","Roll")}</button></div>`;
-    if(lastDraw&&lastDraw.from===focus){let acc=0;const tot=rowTot[fi];
-      h+=`<div class="calc">${t("随机数","random")} = ${lastDraw.r.toFixed(3)}\n`+rowSorted(focus).slice(0,10).map(([d,n])=>{const lo=acc;acc+=n/tot;const hitSeg=lastDraw.d===d;return `${hitSeg?"→ ":"  "}${esc(show(d))}  [${lo.toFixed(2)}, ${acc.toFixed(2)})${hitSeg?t("  ← 落在这里","  ← lands here"):""}`}).join("\n")+`</div>`+bars(focus,lastDraw.d);}
-    else h+=bars(focus);
-  }else{
-    const g=[...gen],last=g[g.length-1];
-    h=`<h3>${t("接龙：抽到的字当新的“前一个字”，再抽","Generate: the drawn character becomes the new “previous”, then draw again")}</h3>
-    <p class="muted">${t("模型永远只看高亮的那一个字，前面写过什么它都不记得。","The model only ever sees the highlighted character; it remembers nothing before it.")}</p>
-    <div class="row"><button id="g1">${t("抽下一个字","Draw next")}</button><button id="g30">${t("连抽 30 个","Draw 30")}</button><button id="gReset">${t(`从「${esc(fc)}」重新开始`,`Restart from “${esc(fc)}”`)}</button></div>
-    <div class="out">${g.map((c,k)=>`<span class="${k===g.length-1?'cur':''}">${esc(c==="\n"?"↵":c)}</span>`).join("")}</div>
-    <p class="muted" style="margin-top:10px">${rowTot[stoi[last]]?t(`下一步只看「${esc(show(last))}」这一行：`,`The next draw only looks at the “${esc(show(last))}” row:`):t("这个字后面没出现过任何字，无法继续。","Nothing ever follows this character; cannot continue.")}</p>${rowTot[stoi[last]]?bars(last,null,8):""}`;
-  }
-  $("stage").innerHTML=h;
-}
+function rowBars(c,mark,lim=10){const tot=rowTot[stoi[c]];return bars(rowSorted(c).slice(0,lim).map(([d,n],k)=>({label:show(d),value:n/tot,text:`${n} / ${tot} = ${(n/tot).toFixed(2)}`,focus:mark?mark===d:k===0})),{max:1})}
+function draw(c){const tot=rowTot[stoi[c]];if(!tot)return null;const r=Math.random();let acc=0;for(const [d,n] of rowSorted(c)){acc+=n/tot;if(r<acc)return{r,d}}const rs=rowSorted(c);return{r,d:rs[rs.length-1][0]}}
 function genStep(){const g=[...gen];const d=draw(g[g.length-1]);if(!d)return false;gen+=d.d;return true}
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.f!==undefined){focus=b.dataset.f;gen=focus;lastDraw=null;render()}
-  else if(b.dataset.s){step=+b.dataset.s;render()}
-  else if(b.id==="next"){step=Math.min(6,step+1);render()}else if(b.id==="prev"){step=Math.max(0,step-1);render()}
-  else if(b.id==="resetCorpus"){edited=false;text=SAMPLE[L()];build();render()}
-  else if(b.id==="drawOnce"){const d=draw(focus);if(d)lastDraw={...d,from:focus};render()}
-  else if(b.id==="g1"){genStep();render()}
-  else if(b.id==="g30"){let k=0;const tm=setInterval(()=>{if(!genStep()||++k>=30)clearInterval(tm);render()},110)}
-  else if(b.id==="gReset"){gen=focus;render()}});
-document.addEventListener("input",e=>{if(e.target.id==="corpus"){edited=true;text=e.target.value;const pos=e.target.selectionStart;build();render();const ta=$("corpus");ta.focus();ta.setSelectionRange(pos,pos)}});
-window.addEventListener("langchange",()=>{if(!edited||!text)text=SAMPLE[L()];build();render()});
-document.addEventListener("DOMContentLoaded",()=>{if(!text){text=SAMPLE[L()];build()}render()});
+text=SAMPLE[L()]||SAMPLE.zh;build();
+const fc=()=>show(focus);
+const corpusTitle=()=>t(`课本是一整条 ${arr.length} 个字符的长串：标点和换行也算“字”`,`The corpus is one long string of ${arr.length} characters: punctuation and newlines count too`);
+const S=stepper({
+ focus:{label:()=>t("看哪个字：","Focus character: "),items:()=>focusChoices().map(c=>({id:c,label:show(c)})),get:()=>focus,set:v=>{focus=v;gen=v;lastDraw=null}},
+ steps:[
+ {nav:()=>t("课本","Corpus"),noFocus:true,title:corpusTitle,
+  cond:()=>t("不按句子切分，换行显示为 ↵。可以换成你自己的文字，后面每一步都会重算。","No sentence splitting; newlines show as ↵. Paste your own text and every later step recomputes."),
+  body:()=>`<textarea id="corpus" rows="7" spellcheck="false" aria-label="corpus">${esc(text)}</textarea><div class="row"><button data-act="rs">${t("恢复示例文本","Restore sample")}</button></div><div class="calc">${esc(arr.slice(0,60).map(show).join(""))}…</div>`,
+  after:st=>{const ta=st.querySelector("#corpus");ta.oninput=()=>{edited=true;text=ta.value;build();st.querySelector("h3.take").textContent=corpusTitle()};st.querySelector('[data-act="rs"]').onclick=()=>{edited=false;text=SAMPLE[L()];build();S.render()}}},
+ {nav:()=>t("编号","Number"),
+  title:()=>t(`${chars.length} 种不同的字，编号 0 到 ${chars.length-1}；「${fc()}」是 ${stoi[focus]} 号`,`${chars.length} distinct characters, ids 0 to ${chars.length-1}; “${fc()}” is id ${stoi[focus]}`),
+  cond:()=>t("去重、排序、依次编号（前 40 个）。模型内部只认编号。","Deduplicate, sort, number them (first 40 shown). Inside the model only ids exist."),
+  body:()=>{const sh=chars.slice(0,40);return `<div class="scroll"><table class="mx"><tr><th>${t("字","char")}</th>${sh.map(c=>`<td class="${c===focus?"hc":""}">${esc(show(c))}</td>`).join("")}</tr><tr><th>id</th>${sh.map((c,i)=>`<td class="${c===focus?"hc":""}">${i}</td>`).join("")}</tr></table></div>`}},
+ {nav:()=>t("拉链配对","Zip pairs"),
+  title:()=>t(`zip(text, text[1:]) 配出 ${arr.length-1} 对“前一个字 → 后一个字”，其中 ${rowTot[stoi[focus]]} 对以「${fc()}」开头`,`zip(text, text[1:]) makes ${arr.length-1} “previous → next” pairs; ${rowTot[stoi[focus]]} start with “${fc()}”`),
+  cond:()=>t("文本和“错开一位”的自己像拉链一样扣在一起（前 14 个字）。","The text zipped with itself shifted by one (first 14 characters)."),
+  body:()=>{const a=arr.slice(0,14),b=arr.slice(1,15);return `<div class="scroll"><table class="mx"><tr><th>text</th>${a.map(c=>`<td>${esc(show(c))}</td>`).join("")}</tr><tr><th>text[1:]</th>${b.map(c=>`<td>${esc(show(c))}</td>`).join("")}</tr><tr><th>${t("配对","pair")}</th>${b.map((c,i)=>`<td class="${a[i]===focus?"hc":""}">${esc(show(a[i]))}→${esc(show(c))}</td>`).join("")}</tr></table></div>`}},
+ {nav:()=>t("数数","Count"),
+  title:()=>{const V=chars.length;let nz=0;counts.forEach(r=>r.forEach(v=>{if(v)nz++}));return t(`${V}×${V} = ${(V*V).toLocaleString()} 个格子里只有 ${nz} 个不是 0：表非常稀疏`,`Only ${nz} of ${(V*V).toLocaleString()} cells (${V}×${V}) are non-zero: the table is very sparse`)},
+  cond:()=>t("每一对给“行 = 前一个字、列 = 后一个字”的格子 +1，这就是全部的“训练”。只截取常见字。","Each pair adds 1 to the cell (row = previous, column = next). That is all the training there is. Common characters only."),
+  body:()=>{const sub=[...new Set([focus,...topChars(7,true)])].slice(0,7);const cols=[...new Set([...rowSorted(focus).slice(0,4).map(x=>x[0]),...sub])].slice(0,9);
+   return tbl(sub.map(r=>cols.map(c=>counts[stoi[r]][stoi[c]])),sub.map(show),cols.map(show),{mode:"seq",max:12,hr:0,dim:true,fmt:v=>String(v)})}},
+ {nav:()=>t("变概率","Normalize"),
+  title:()=>{const r=rowSorted(focus),tot=rowTot[stoi[focus]];return t(`「${fc()}」之后最可能是「${show(r[0][0])}」：${r[0][1]} / ${tot} = ${(r[0][1]/tot).toFixed(2)}`,`After “${fc()}” the likeliest is “${show(r[0][0])}”: ${r[0][1]} / ${tot} = ${(r[0][1]/tot).toFixed(2)}`)},
+  cond:()=>t("这一行每个数除以这一行的总数，加起来等于 1，就是“下一个字”的概率分布。横条从 0 开始。","Divide each count in the row by the row total; the row sums to 1: the next-character distribution. Bars start at 0."),
+  body:()=>rowBars(focus)},
+ {nav:()=>t("抽一次","Draw once"),
+  title:()=>lastDraw&&lastDraw.from===focus?t(`随机数 ${lastDraw.r.toFixed(3)} 落在「${show(lastDraw.d)}」的区间里：抽中它`,`Random number ${lastDraw.r.toFixed(3)} lands in “${show(lastDraw.d)}”'s segment: it is drawn`):t("按概率掷骰子：概率越大的字，占的区间越长","Roll a weighted die: likelier characters own longer segments"),
+  cond:()=>t(`在 0 到 1 之间取一个随机数，看它落在「${fc()}」这一行的哪一段。`,`Pick a random number in [0, 1) and see where it falls in the “${fc()}” row.`),
+  body:()=>{let h=`<div class="row"><button data-act="roll">${t("掷一次","Roll")}</button></div>`;if(lastDraw&&lastDraw.from===focus){let acc=0;const tot=rowTot[stoi[focus]];h+=`<div class="calc">${rowSorted(focus).slice(0,8).map(([d,n])=>{const lo=acc;acc+=n/tot;const hit=lastDraw.d===d;return `${hit?"→ ":"  "}${esc(show(d))}  [${lo.toFixed(2)}, ${acc.toFixed(2)})`}).join("\n")}</div>`+rowBars(focus,lastDraw.d,8)}else h+=rowBars(focus,null,8);return h},
+  after:st=>st.querySelector('[data-act="roll"]').onclick=()=>{const d=draw(focus);if(d)lastDraw={...d,from:focus};S.render()}},
+ {nav:()=>t("接龙","Generate"),
+  title:()=>t("抽到的字变成新的“前一个字”：模型永远只看高亮的那一个","The drawn character becomes the new “previous”: the model only ever sees the highlighted one"),
+  cond:()=>t("连抽几次就会看到：相邻两个字都顺，整句却说不通。","Draw a few times: every adjacent pair is fluent, the sentence is not."),
+  body:()=>{const g=[...gen],last=g[g.length-1];return `<div class="row"><button data-act="g1">${t("抽下一个字","Draw next")}</button><button data-act="g30">${t("连抽 30 个","Draw 30")}</button><button data-act="g0">${t("重新开始","Restart")}</button></div><div class="out">${g.map((c,k)=>`<span class="${k===g.length-1?"cur":""}">${esc(c==="\n"?"↵":c)}</span>`).join("")}</div>`+(rowTot[stoi[last]]?`<p class="muted" style="margin-top:10px">${t(`下一步只看「${esc(show(last))}」这一行：`,`The next draw only looks at the “${esc(show(last))}” row:`)}</p>`+rowBars(last,null,6):"")},
+  after:st=>{st.querySelector('[data-act="g1"]').onclick=()=>{genStep();S.render()};st.querySelector('[data-act="g30"]').onclick=()=>{let k=0;const tm=setInterval(()=>{if(!genStep()||++k>=30)clearInterval(tm);S.render()},110)};st.querySelector('[data-act="g0"]').onclick=()=>{gen=focus;S.render()}}}
+ ]});
+window.addEventListener("langchange",()=>{if(!edited){text=SAMPLE[L()];build();S.render()}});
+
 }
 </script>
 </body>

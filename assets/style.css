@@ -37,7 +37,7 @@ textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-
 .bar .b{position:relative}
 .bar .b i{display:block;height:100%;background:var(--grey)}
 .bar .b i.ref{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1.5px dashed var(--sub);background:none;z-index:1}
-.bar .v{font:12px var(--mono);color:var(--sub);text-align:right}
+.bar .v{font:12px var(--mono);color:var(--sub);text-align:right;overflow-wrap:anywhere}
 .bar.hit .b i:not(.ref){background:var(--focus)}
 .bar.hit span:first-child,.bar.hit .v{color:var(--ink);font-weight:600}
 .bar.warn .b i:not(.ref){background:var(--hot)}
@@ -57,7 +57,7 @@ p.cond{color:var(--sub);font-size:13px;margin:0 0 12px}
 .fig .refl{stroke:var(--sub);stroke-dasharray:4 4;stroke-width:1}.fig .reft{fill:var(--sub);font:11px var(--sans)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
 .kv div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.kv b{display:block;font-size:22px;line-height:1.2}.kv span{font-size:12.5px;color:var(--sub)}
+.kv b{display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere}.kv span{font-size:12.5px;color:var(--sub)}
 .kv div.hot b{color:var(--hot)}.kv div.focus b{color:var(--focus)}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px}
 .chips span{font:13px var(--mono);border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 7px}
