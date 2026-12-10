@@ -4,7 +4,7 @@
 
 一个工程师学习大模型（LLM）的过程中，把每个卡住过的概念做成一张**能点、能改、能看见数字流动**的网页。不读长文，先看见。
 
-在线浏览：GitHub Pages（见仓库右侧 About 链接）
+在线浏览：**https://terryllm.github.io/llm-visual-notes/**
 
 ## 课程目录
 
@@ -36,6 +36,8 @@ python3 -m http.server 8000
 
 <a id="english"></a>
 ## English
+
+Live site: **https://terryllm.github.io/llm-visual-notes/**
 
 An engineer's journey into LLMs: every concept that once got me stuck, turned into a page you can **click, tweak, and watch the numbers flow through**. See it before you read it.
 
