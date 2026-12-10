@@ -58,15 +58,17 @@
     xt.forEach((v) => { g += `<text class="tick" x="${px(v)}" y="${H - B + 16}" text-anchor="middle">${esc(xf(v))}</text>`; });
     (o.refs || []).forEach((r) => { g += `<line class="refl" x1="${L}" x2="${W - R}" y1="${py(r.y)}" y2="${py(r.y)}"/><text class="reft" x="${W - R + 4}" y="${py(r.y) + 4}">${esc(r.label)}</text>`; });
     (o.xrefs || []).forEach((r) => { g += `<line class="refl" x1="${px(r.x)}" x2="${px(r.x)}" y1="${T}" y2="${H - B}"/><text class="reft" x="${px(r.x) + 4}" y="${T + 10}">${esc(r.label)}</text>`; });
+    const cid = "c" + Math.random().toString(36).slice(2, 8);
+    g += `<clipPath id="${cid}"><rect x="${L}" y="${T - 2}" width="${W - L - R + 2}" height="${H - T - B + 4}"/></clipPath>`;
     const ord = series.slice().sort((a, b) => (a.focus ? 1 : 0) - (b.focus ? 1 : 0));
     const ends = [];
     ord.forEach((s) => {
       const pts = s.xs.map((x, i) => [x, s.ys[i]]).filter((p) => Number.isFinite(p[1]));
       const d = pts.map((p, i) => `${i ? "L" : "M"}${px(p[0]).toFixed(1)},${py(p[1]).toFixed(1)}`).join("");
       const cls = s.focus ? "ln focus" : s.warn ? "ln warn" : "ln";
-      g += `<path class="${cls}${s.dash ? " dash" : ""}" d="${d}"/>`;
-      if (s.dots) pts.forEach((p) => { g += `<circle class="${cls}" cx="${px(p[0])}" cy="${py(p[1])}" r="3"/>`; });
-      const last = pts[pts.length - 1]; if (last) ends.push({ y: py(last[1]), x: px(last[0]), s, cls });
+      g += `<path clip-path="url(#${cid})" class="${cls}${s.dash ? " dash" : ""}" d="${d}"/>`;
+      if (s.dots) pts.forEach((p) => { g += `<circle clip-path="url(#${cid})" class="${cls}" cx="${px(p[0])}" cy="${py(p[1])}" r="3"/>`; });
+      const last = pts[pts.length - 1]; if (last) ends.push({ y: Math.max(T, Math.min(H - B, py(last[1]))), x: px(last[0]), s, cls });
     });
     ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
     ends.forEach((e) => { g += `<text class="lab ${e.cls.replace("ln", "").trim()}" x="${e.x + 6}" y="${e.y + 4}">${esc(e.s.name)}</text>`; });
