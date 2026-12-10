@@ -52,7 +52,8 @@
     const px = (v) => L + (tx(v) - x0) / (x1 - x0 || 1) * (W - L - R), py = (v) => T + (1 - (ty(v) - y0) / (y1 - y0)) * (H - T - B);
     const yf = o.yfmt || ((v) => (Math.abs(v) >= 100 ? Math.round(v) : +v.toFixed(2))), xf = o.xfmt || ((v) => v);
     let g = "";
-    for (let k = 0; k <= 4; k++) { const vv = y0 + (y1 - y0) * k / 4, val = o.logy ? 10 ** vv : vv, y = T + (1 - k / 4) * (H - T - B); g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="tick" x="${L - 6}" y="${y + 4}" text-anchor="end">${esc(yf(val))}</text>`; }
+    if (o.yticks) o.yticks.forEach((val) => { const y = py(val); g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="tick" x="${L - 6}" y="${y + 4}" text-anchor="end">${esc(yf(val))}</text>`; });
+    else for (let k = 0; k <= 4; k++) { const vv = y0 + (y1 - y0) * k / 4, val = o.logy ? 10 ** vv : vv, y = T + (1 - k / 4) * (H - T - B); g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="tick" x="${L - 6}" y="${y + 4}" text-anchor="end">${esc(yf(val))}</text>`; }
     const xt = o.xticks || (() => { const a = []; for (let k = 0; k <= 4; k++) { const vv = x0 + (x1 - x0) * k / 4; a.push(o.logx ? 10 ** vv : vv); } return a; })();
     xt.forEach((v) => { g += `<text class="tick" x="${px(v)}" y="${H - B + 16}" text-anchor="middle">${esc(xf(v))}</text>`; });
     (o.refs || []).forEach((r) => { g += `<line class="refl" x1="${L}" x2="${W - R}" y1="${py(r.y)}" y2="${py(r.y)}"/><text class="reft" x="${W - R + 4}" y="${py(r.y) + 4}">${esc(r.label)}</text>`; });
