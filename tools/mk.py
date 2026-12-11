@@ -44,7 +44,7 @@ page = f"""<!DOCTYPE html>
 </main>
 <script>
 {{
-const {{esc,num,big,tbl,bars,lineChart,vec,softmax,stepper}}=LV;
+const {{esc,num,big,tbl,bars,lineChart,vec,softmax,stepper,blockSvg,pickable}}=LV;
 {data}{js}
 }}
 </script>

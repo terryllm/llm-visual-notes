@@ -82,6 +82,26 @@
   const softmax = (a) => { const m = Math.max(...a.filter(Number.isFinite)); const e = a.map((x) => (Number.isFinite(x) ? Math.exp(x - m) : 0)); const z = e.reduce((p, q) => p + q, 0); return e.map((x) => x / z); };
 
   // Stepper. cfg: {steps:[{nav:()=>label, title:()=>takeaway, cond:()=>conditions, body:()=>html, after:()=>void}], mount:'#id', focus:{label:()=>str, items:()=>[{id,label}], get:()=>id, set:(id)=>void}}
+  // Pre-norm Transformer block: main path left→right, residual arcs over each workshop.
+  // Parts are clickable via data-b (0 x, 1 Norm, 2 Attention, 3 ⊕, 4 Norm, 5 FFN, 6 ⊕); sel = highlighted part.
+  function blockSvg(sel) {
+    const F = "var(--focus)", G = "var(--grey)", S = "var(--sub)", K = "var(--ink)", on = (k) => sel === k;
+    const box = (k, x, w, label, big) => { const c = on(k); return `<g data-b="${k}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${big ? 96 : 102}" width="${w}" height="${big ? 48 : 36}" rx="8" fill="${c ? "var(--accentBg)" : "var(--panel)"}" stroke="${c ? F : G}" stroke-width="${c ? 2 : 1.2}"/><text x="${x + w / 2}" y="${big ? 126 : 125}" font-size="${big ? 16 : 13}" font-weight="${big ? 600 : 400}" text-anchor="middle" fill="${c ? F : (big ? K : S)}">${label}</text></g>`; };
+    const plus = (k, cx) => { const c = on(k); return `<g data-b="${k}" role="button" tabindex="0" style="cursor:pointer"><circle cx="${cx}" cy="120" r="14" fill="${c ? "var(--accentBg)" : "var(--bg)"}" stroke="${c ? F : S}" stroke-width="${c ? 2 : 1.5}"/><text x="${cx}" y="126" font-size="18" text-anchor="middle" fill="${c ? F : S}">+</text></g>`; };
+    const arr = (x1, x2) => `<line x1="${x1}" y1="120" x2="${x2 - 6}" y2="120" stroke="${S}" stroke-width="1.5"/><path d="M${x2 - 7} 115 L${x2} 120 L${x2 - 7} 125 Z" fill="${S}"/>`;
+    const arc = (k, x1, x2, txt) => { const c = on(k), col = c ? F : S; return `<path d="M${x1} 120 V44 Q${x1} 34 ${x1 + 10} 34 H${x2 - 10} Q${x2} 34 ${x2} 44 V99" fill="none" stroke="${col}" stroke-width="${c ? 2.5 : 1.5}"/><path d="M${x2 - 5} 97 L${x2} 105 L${x2 + 5} 97" fill="none" stroke="${col}" stroke-width="${c ? 2.5 : 1.5}"/><text x="${(x1 + x2) / 2}" y="26" font-size="12.5" text-anchor="middle" fill="${col}">${txt}</text>`; };
+    const frame = (x, w, txt) => `<rect x="${x}" y="80" width="${w}" height="80" rx="12" fill="none" stroke="${G}" stroke-dasharray="5 4"/><text x="${x + w / 2}" y="180" font-size="12.5" text-anchor="middle" fill="${S}">${txt}</text>`;
+    return `<div class="fig"><svg viewBox="0 0 820 196" role="img" aria-label="${esc(t("Block 结构图", "Block diagram"))}">` +
+      frame(84, 262, t("车间 1：token 之间交流", "workshop 1: tokens talk")) + frame(434, 262, t("车间 2：每个 token 各自加工", "workshop 2: each token alone")) +
+      arc(3, 60, 400, t("残差：x 绕过车间 1，直接加到 ⊕", "residual: x skips workshop 1, added at ⊕")) + arc(6, 420, 750, t("残差：绕过车间 2，直接加到 ⊕", "residual: skips workshop 2, added at ⊕")) +
+      box(0, 14, 40, "x", false) + arr(54, 96) + box(1, 96, 70, "Norm", false) + arr(166, 186) + box(2, 186, 150, "Attention", true) + arr(336, 386) + plus(3, 400) +
+      arr(414, 446) + box(4, 446, 70, "Norm", false) + arr(516, 536) + box(5, 536, 150, "FFN", true) + arr(686, 736) + plus(6, 750) + arr(764, 810) +
+      `</svg></div>`;
+  }
+  // wire clicks/keys on [data-b] parts to pick(k)
+  function pickable(root, pick) {
+    root.querySelectorAll("[data-b]").forEach((e) => { const go = () => pick(+e.dataset.b); e.onclick = go; e.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); go(); } }; });
+  }
   // Step-by-step lesson with progressive reveal.
   // Each step opens with only its title (the takeaway) and condition line; the body's
   // chunks ("beats") are revealed one at a time with the Continue bar, Space, Enter or →.
@@ -102,8 +122,8 @@
       if (el.classList.contains("row")) return true;
       if (el.tagName === "P" && el.classList.contains("muted") && !el.classList.contains("note")) {
         const tx = el.textContent.trim(), nx = el.nextElementSibling;
-        if (!nx) return false;
-        return /[:：]$/.test(tx) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(tx) || (tx.length <= 50 && nx.tagName !== "P");
+        if (!nx || nx.tagName === "P") return false;
+        return /[:：]$/.test(tx) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(tx) || tx.length <= 50;
       }
       return false;
     };
@@ -174,6 +194,7 @@
       const tg = e.target, tag = tg && tg.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tg && tg.isContentEditable)) return;
       const onButton = tag === "BUTTON";
+      if (tg && tg.getAttribute && tg.getAttribute("role") === "button" && tag !== "BUTTON") return;
       if (e.key === " ") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
       else if (e.key === "Enter") { if (onButton) return; e.preventDefault(); reveal(); }
       else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
@@ -183,5 +204,5 @@
     render();
     return { render, go: goStep };
   }
-  window.LV = { esc, num, big, tbl, bars, lineChart, vec, softmax, stepper, cellBg };
+  window.LV = { esc, num, big, tbl, bars, lineChart, vec, softmax, stepper, cellBg, blockSvg, pickable };
 })();
