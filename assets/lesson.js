@@ -201,6 +201,7 @@
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (i > 0) goStep(i - 1); }
     });
     window.addEventListener("langchange", render);
+    window.addEventListener("hashchange", () => { const h = +location.hash.replace("#step-", ""); if (h >= 1 && h <= cfg.steps.length && h - 1 !== i) goStep(h - 1); });
     render();
     return { render, go: goStep };
   }
