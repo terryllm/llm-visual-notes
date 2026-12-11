@@ -55,7 +55,7 @@ const S=stepper({
   title:()=>t("除以 √8 ≈ 2.83：分数整体缩小，排序不变","Divide by √8 ≈ 2.83: scores shrink, the order stays"),
   cond:()=>t("整张 4×4 表的每个数都除以 √8。维度越大点积越大，不缩放 softmax 会只盯住一个词（下一课细讲）。","Every number in the 4×4 table is divided by √8. Dot products grow with dimension; without scaling, softmax locks onto one token (next lesson)."),
   body:()=>{const r=raw();return lab(`① 全部分数 ÷ √8（4 × 4）：「${W_()}」这一行`,`① All scores ÷ √8 (4 × 4): the “${W_()}” row`)+tbl(SS,tk(),look(),{hr:who,dim:true,max:0.5})+
-   lab(`② 这一行的计算：`,`② That row:`)+`<div class="calc">${tk().map((x,j)=>`${x}: ${num(r[j],3)} ÷ ${SQ.toFixed(3)} = ${num(r[j]/SQ,3)}`).join("\n")}</div>`}},
+   lab(`② 这一行的计算：`,`② That row:`)+`<div class="calc">${tk().map((x,j)=>`${x}: ${num(r[j],3)} ÷ ${SQ.toFixed(3)} = ${num(r[j]/SQ,3)}`).join("\n")}</div>`+`<p class="muted">${t("为什么偏偏是 √8？8 维点积分数的典型大小正好约等于 √8，见","Why √8 exactly? An 8-dim dot-product score is typically about √8 in size; see")} <a href="../05-mask-multihead/#step-2">${t("第 05 课 · 2.81 怎么算","lesson 05 · How 2.81 is computed")}</a>${t("。",".")}</p>`}},
  {nav:()=>"softmax",
   title:()=>{const w=wts(),j=w.indexOf(Math.max(...w));return t(`「${W_()}」最关注「${tk()[j]}」（${w[j].toFixed(2)}），但四个权重都贴近平均线 0.25`,`“${W_()}” attends most to “${tk()[j]}” (${w[j].toFixed(2)}), yet all four weights hug the 0.25 uniform line`)},
   cond:()=>t("softmax 按行做：对每个分数取 e 的次方，再除以这一行的总和；每一行加起来 = 1。W 还没训练，所以几乎平均。","softmax works row by row: exponentiate each score, divide by the row total; every row sums to 1. W is untrained, hence near uniform."),

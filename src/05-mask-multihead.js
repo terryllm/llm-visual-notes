@@ -2,11 +2,12 @@ function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return
 function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 let SIM=null;
 function simulate(){if(SIM)return SIM;const r=rng(7),D=[8,64,512,4096],out=[];
- for(const d of D){const N=d>=512?600:3000;let s=0,s2=0;const ex=[];for(let n=0;n<N;n++){let dot=0;for(let i=0;i<d;i++)dot+=gauss(r)*gauss(r);s+=dot;s2+=dot*dot;if(n<5)ex.push(dot)}const sd=Math.sqrt(s2/N-(s/N)**2);
+ for(const d of D){const N=d>=512?600:3000;let s=0,s2=0;const ex=[],qq=[],kk=[];for(let n=0;n<N;n++){let dot=0;for(let i=0;i<d;i++){const a=gauss(r),c=gauss(r);if(n===0&&d===8){qq.push(a);kk.push(c)}dot+=a*c}s+=dot;s2+=dot*dot;if(n<5)ex.push(dot)}const sd=Math.sqrt(s2/N-(s/N)**2);
   const M=d>=512?150:400;let mu=0,ms=0;for(let m=0;m<M;m++){const q=Array.from({length:d},()=>gauss(r));const sc=[];for(let k=0;k<16;k++){let dot=0;for(let i=0;i<d;i++)dot+=q[i]*gauss(r);sc.push(dot)}mu+=Math.max(...softmax(sc));ms+=Math.max(...softmax(sc.map(x=>x/Math.sqrt(d))))}
-  out.push({d,sd,sq:Math.sqrt(d),un:mu/M,sc:ms/M,ex})}return SIM=out}
+  out.push({d,sd,sq:Math.sqrt(d),un:mu/M,sc:ms/M,ex,qq,kk,N})}return SIM=out}
 const pair=x=>{const m=x.sq*1.15,row=(l,v,c,tc)=>`<i style="font-style:normal;font-size:12.5px;color:var(--sub)">${l}</i><i style="display:block;height:12px;background:var(--line);border-radius:3px;overflow:hidden"><i style="display:block;width:${(v/m*100).toFixed(1)}%;height:100%;background:${c}"></i></i><i style="font:600 12.5px var(--mono);font-style:normal;color:${tc}">${v.toFixed(2)}</i>`;
  return `<p style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin:10px 0 6px">${row(t("实测","measured"),x.sd,"var(--focus)","var(--focus)")}${row("√"+x.d,x.sq,"var(--grey)","var(--ink)")}</p>`};
+const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
 const TOK={zh:["输送泵","承诺送达","没到","退款"],en:["pump","promised","not arrived","refund"]};const tk=()=>TOK[L()];
 const SCORES=[[0.77,0.30,0.11,0.28],[0.30,0.69,0.50,0.24],[0.11,0.50,0.78,0.54],[0.28,0.24,0.54,1.01]];
 const masked=SCORES.map((r,i)=>r.map((v,j)=>j<=i?v:-Infinity));
@@ -25,6 +26,19 @@ const S=stepper({steps:[
    `<span>${t("实测 ÷ √d = ","measured ÷ √d = ")}<b style="display:inline;font-size:13px">${(x.sd/x.sq).toFixed(2)}</b></span></div>`).join("")}</div>`+
    lineChart([{name:t("不缩放","unscaled"),xs:s.map(x=>x.d),ys:s.map(x=>x.un),warn:true,dots:true},{name:t("除以 √d","÷ √d"),xs:s.map(x=>x.d),ys:s.map(x=>x.sc),focus:true,dots:true}],{logx:true,xticks:[8,64,512,4096],ymin:0,ymax:1,refs:[{y:0.0625,label:t("平均 1/16","uniform 1/16")}],xlabel:t("维度 d（对数轴）","dimension d (log axis)"),ylabel:t("最大权重","max weight"),h:260})+
    `<p class="muted">${t("标准差几乎正好是 √d：维度越大分数越极端。除以 √d 后，无论多少维，最大权重都稳在约 0.25，模型保留了“综合参考多个词”的能力；softmax 饱和时梯度趋近 0，训练也会停滞。","The std is almost exactly √d: higher dimensions give more extreme scores. After ÷√d the largest weight stays near 0.25 at any size, so the model can still blend several tokens; a saturated softmax also has near-zero gradients and stalls training.")}</p>`}},
+ {nav:()=>t("2.81 怎么算","How 2.81 is computed"),
+  title:()=>{const x=simulate()[0];return t(`${x.sd.toFixed(2)} 怎么来的：几千个点积分数，先平方、再求平均、最后开根号`,`Where ${x.sd.toFixed(2)} comes from: thousands of dot-product scores, squared, averaged, square-rooted`)},
+  cond:()=>t("以 8 维为例，用的是这个页面实时抽到的数。第 04 课的 q、k 也是 8 维：它的“打分”和这里是同一种点积，所以它在“÷√8”那一步除的正是 √8 ≈ 2.83。","The 8-dim case, using numbers sampled live on this page. Lesson 04's q and k are 8-dim too: its scoring is the same dot product, which is why its ÷√8 step divides by √8 ≈ 2.83."),
+  body:()=>{const x=simulate()[0],ex=x.ex,sqs=ex.map(v=>v*v),m=sqs.reduce((a,b)=>a+b,0)/ex.length,d8=[1,2,3,4,5,6,7,8].map(i=>t("维","d")+i);
+   return lab(t("① 一个分数：随机造一对 8 维的 q、k，做点积（和第 04 课第 4 步“打分”是同一种计算）","① One score: a random pair of 8-dim q and k, dot-producted (the same computation as lesson 04's scoring step)"))+
+    tbl([x.qq,x.kk],["q","k"],d8,{max:2})+
+    `<div class="calc">q · k = ${x.qq.map((v,i)=>`${num(v,2)}×${num(x.kk[i],2)}`).join(" + ")}\n      = ${num(ex[0],2)}</div>`+
+    lab(t(`② 换新的随机 q、k，重复 ${x.N} 次，得到 ${x.N} 个分数。前 5 个和它们的平方：`,`② Repeat with fresh random q, k ${x.N} times for ${x.N} scores. The first 5 and their squares:`))+
+    tbl([ex,sqs],[t("分数","score"),t("平方","squared")],["#1","#2","#3","#4","#5"],{max:Math.max(...sqs),fmt:v=>num(v,2)})+
+    lab(t("③ 分数有正有负，直接平均会互相抵消；所以先平方去掉正负号，求平均，再开根号：","③ Scores are positive and negative, so a plain average cancels out; square them, average, then take the square root:"))+
+    `<div class="calc">${t("5 个分数","5 scores")}:   √((${sqs.map(v=>num(v,2)).join(" + ")}) ÷ 5) = √${num(m,2)} = ${num(Math.sqrt(m),2)}\n${t(`全部 ${x.N} 个`,`all ${x.N}`)}: ${x.sd.toFixed(2)}   ≈   √8 = ${x.sq.toFixed(2)}</div>`+
+    lab(t(`④ 所以 8 维的点积分数，典型大小就是 √8。除以 √8 正好把它拉回 1 左右：这就是第 04 课“÷√8”那一步的来由。64、512、4096 维照此类推，得到上一步的 7.92、22.81、62.59。`,`④ So an 8-dim dot product is typically about √8 in size, and dividing by √8 brings it back to about 1: that is lesson 04's ÷√8 step. 64, 512 and 4096 dims work the same way and give the previous step's other numbers.`))+
+    `<p><a href="../04-self-attention/#step-4">${t("→ 第 04 课 · 打分","→ Lesson 04 · Score")}</a>　<a href="../04-self-attention/#step-5">${t("→ 第 04 课 · ÷√8","→ Lesson 04 · ÷√8")}</a></p>`}},
  {nav:()=>"Causal mask",
   title:()=>maskOn?t("加上 mask：第 1 个词只能看自己（1.00），第 4 个词能看全部四个","With the mask: token 1 can only see itself (1.00); token 4 sees all four"):t("不加 mask：每个词都能看到后面的词，等于考试偷看答案","Without the mask: every token sees later tokens, like peeking at the answers"),
   cond:()=>t("行 = 正在看的词，列 = 被看的词。分数为 Q=K=X 时的缩放点积（课程脚本输出）。每一行加起来仍为 1。","Row = the token looking; column = the token being looked at. Scores are scaled dot products with Q=K=X (course script output). Each row still sums to 1."),
