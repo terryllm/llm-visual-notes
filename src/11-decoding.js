@@ -12,7 +12,8 @@ const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
 const note=h=>`<p class="muted note">${h}</p>`;
 const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const hl=s=>esc(s).replace(/ORD-10016/g,'<b style="color:var(--hot)">ORD-10016</b>').replace(/1960 元/g,'<b style="color:var(--hot)">1960 元</b>');
-const S=stepper({steps:[
+const AT=[{"c": ["soft", "dec"], "ph": "infer", "n": ["logits 之后的决策链", "the chain after the logits"]}, {"c": ["soft", "dec"], "ph": "infer", "n": ["温度", "temperature"]}, {"c": ["dec"], "ph": "infer", "n": ["截断长尾", "cutting the tail"]}, {"c": ["dec"], "ph": "infer", "n": ["同一模型不同策略", "one model, different strategies"]}, {"c": ["dec"], "ph": "infer", "n": ["重复惩罚", "repetition penalty"]}, {"c": ["dec"], "ph": "infer", "n": ["beam search", "beam search"]}, {"c": ["dec"], "ph": "infer", "n": ["输出 JSON 的可靠性", "JSON reliability"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("决策链","The chain"),
   title:()=>t("logits 之后的每一步都在改分布：模型只负责打分，说出口的字由解码挑","Every step after the logits reshapes the distribution: the model only scores; decoding picks the word"),
   cond:()=>t("解码（decoding）= 把模型给出的 logits 变成最终选中的那一个字。这是推理时的事，训练不用它，也不改模型的任何参数。常见顺序如下（不同框架略有差异），点任意一环看它做什么：","Decoding = turning the model's logits into the one character actually chosen. It happens at inference, not training, and never changes any weight. A common order (frameworks differ slightly); click any link to see its job:"),

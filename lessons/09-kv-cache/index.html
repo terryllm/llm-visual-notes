@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="../../assets/common.js"></script>
 <script src="../../assets/lesson.js"></script>
+<script src="../../assets/glossary.js"></script>
 </head>
 <body>
 <nav class="top">
@@ -41,7 +42,8 @@ const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
 const note=h=>`<p class="muted note">${h}</p>`;
 const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const SEG=[["系统提示","System prompt",40],["用户 1","User 1",18],["助手 1","Assistant 1",30],["用户 2","User 2",14]];
-const S=stepper({steps:[
+const AT=[{"c": ["attn", "kv"], "ph": "infer", "n": ["不缓存的重复劳动", "work wasted without a cache"]}, {"c": ["attn", "kv"], "ph": "infer", "n": ["读 · 拼 · 写", "read · concat · write"]}, {"c": ["kv", "dec"], "ph": "infer", "n": ["先证明结果不变", "prove the output is unchanged"]}, {"c": ["kv"], "ph": "infer", "n": ["测速", "speed"]}, {"c": ["kv", "dec"], "ph": "infer", "n": ["Prefill 与 Decode", "prefill and decode"]}, {"c": ["kv"], "ph": "infer", "n": ["显存对账", "memory check"]}, {"c": ["kv"], "ph": "infer", "n": ["前缀缓存", "prefix caching"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("重复劳动","Wasted work"),
   title:()=>cache?t(`带 cache：生成 ${N} 个 token 只算 ${N} 次新的 K/V`,`With cache: generating ${N} tokens computes only ${N} new K/V`):t(`不带 cache：生成 ${N} 个 token 要算 ${N*(N+1)/2} 次 K/V，前文被反复重抄`,`Without cache: generating ${N} tokens computes K/V ${N*(N+1)/2} times, re-reading the prefix again and again`),
   cond:()=>t("第 06 课第 1 步讲过为什么能缓存（causal mask 让旧 K、V 不变）。这一课真的给 MiniGPT 装上缓存，先看它省掉了多少重复劳动。这是推理时的优化。","Lesson 06 step 1 showed why caching is possible (the causal mask keeps old K, V fixed). This lesson actually adds a cache to MiniGPT; first, how much repeated work it saves. An inference-time optimization."),

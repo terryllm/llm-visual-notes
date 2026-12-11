@@ -102,6 +102,24 @@
   function pickable(root, pick) {
     root.querySelectorAll("[data-b]").forEach((e) => { const go = () => pick(+e.dataset.b); e.onclick = go; e.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); go(); } }; });
   }
+  // "You are here": a compact Transformer strip above each step title. at = {c:[part ids], ph:"train|infer|both|eval", n:[zh,en]}.
+  const PARTS = [["text", "文本", "Text"], ["tok", "Tokenizer", "Tokenizer"], ["emb", "Embedding", "Embedding"], ["pos", "位置", "Position"],
+    ["|"], ["norm1", "Norm", "Norm"], ["attn", "Attention", "Attention"], ["kv", "KV Cache", "KV Cache"], ["res1", "⊕", "⊕"], ["norm2", "Norm", "Norm"], ["ffn", "FFN", "FFN"], ["res2", "⊕", "⊕"], ["|"],
+    ["lnf", "Norm", "Norm"], ["head", "LM Head", "LM Head"], ["soft", "softmax", "softmax"], ["dec", "解码", "Decoding"], ["loss", "loss", "loss"]];
+  const EXPAND = { block: ["norm1", "attn", "res1", "norm2", "ffn", "res2"], norm: ["norm1", "norm2", "lnf"], res: ["res1", "res2"] };
+  const explicitIndex = () => location.protocol === "file:" || /index\.html$/.test(location.pathname);
+  function miniStrip(at) {
+    if (!at) return "";
+    const on = new Set(); (at.c || []).forEach((c) => (EXPAND[c] || [c]).forEach((x) => on.add(x)));
+    const first = (at.c || [])[0] || "", mp = `../../map/${explicitIndex() ? "index.html" : ""}`;
+    const ph = { train: t("训练时", "in training"), infer: t("推理时", "at inference"), both: t("训练和推理都会走", "in training and inference"), eval: t("评估模型时", "when evaluating") }[at.ph] || "";
+    let inBlock = false, h = "";
+    PARTS.forEach((p) => {
+      if (p[0] === "|") { h += inBlock ? `</span><span class="mx-n">× N</span>` : `<span class="mblk">`; inBlock = !inBlock; return; }
+      h += `<a class="mp${on.has(p[0]) ? " on" : ""}${p[0] === "kv" || p[0] === "loss" || p[0] === "pos" ? " side" : ""}" href="${mp}#${p[0]}" title="${esc(t(p[1], p[2]))}">${esc(t(p[1], p[2]))}</a>`;
+    });
+    return `<div class="mini" aria-label="${esc(t("你在这里", "You are here"))}"><div class="mhead"><b>${t("你在这里", "You are here")}</b>${ph ? ` · ${ph}` : ""}${at.n ? ` · ${esc(t(at.n[0], at.n[1]))}` : ""}<a class="mmap" href="${mp}#${first}">${t("全景图 ↗", "Full map ↗")}</a></div><div class="mrow">${h}</div></div>`;
+  }
   // Step-by-step lesson with progressive reveal.
   // Each step opens with only its title (the takeaway) and condition line; the body's
   // chunks ("beats") are revealed one at a time with the Continue bar, Space, Enter or →.
@@ -166,12 +184,13 @@
       const s = cfg.steps[i];
       if (cfg.focus && !s.noFocus) { fb.style.display = ""; fb.innerHTML = `<span class="muted">${esc(cfg.focus.label())}</span>` + cfg.focus.items().map((x) => `<button data-focus="${esc(x.id)}" class="${x.id === cfg.focus.get() ? "sel" : ""}">${esc(x.label)}</button>`).join(""); } else fb.style.display = "none";
       sb.innerHTML = cfg.steps.map((x, k) => `<button data-step="${k}" class="${k === i ? "sel" : ""}">${k + 1} ${esc(x.nav())}</button>`).join("");
-      st.innerHTML = `<h3 class="take">${s.title()}</h3>${s.cond ? `<p class="cond">${s.cond()}</p>` : ""}<div class="body">${s.body()}</div>`;
+      st.innerHTML = `${miniStrip(cfg.at && cfg.at[i])}<h3 class="take">${s.title()}</h3>${s.cond ? `<p class="cond">${s.cond()}</p>` : ""}<div class="body">${s.body()}</div>`;
       root.querySelector('.nav [data-nav="-1"]').textContent = t("← 上一步", "← Back");
       root.querySelector('.nav [data-nav="1"]').textContent = t("下一步 →", "Next →");
       cnt.textContent = `${i + 1} / ${cfg.steps.length}`;
       if (s.after) s.after(st);
       group(); apply(false);
+      try { st.dispatchEvent(new CustomEvent("lv:render", { bubbles: true })); } catch (e) {}
     }
     function goStep(k) {
       i = Math.max(0, Math.min(cfg.steps.length - 1, k));

@@ -8,7 +8,8 @@ const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
 const note=h=>`<p class="muted note">${h}</p>`;
 const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const th=(i,base=10000)=>Math.pow(base,-2*i/D);
-const S=stepper({steps:[
+const AT=[{"c": ["attn"], "ph": "infer", "n": ["RoPE 超出训练长度", "RoPE past the training length"]}, {"c": ["attn"], "ph": "infer", "n": ["按位置看 loss", "loss by position"]}, {"c": ["attn"], "ph": "infer", "n": ["RoPE 的慢针", "RoPE's slow hands"]}, {"c": ["attn"], "ph": "both", "n": ["改 RoPE 转速", "changing RoPE speeds"]}, {"c": ["attn"], "ph": "infer", "n": ["不微调直接用", "no fine-tuning"]}, {"c": ["attn", "loss"], "ph": "train", "n": ["长文本短微调", "short long-text fine-tune"]}, {"c": ["attn", "kv"], "ph": "infer", "n": ["滑动窗口、Flash Attention", "sliding window, Flash Attention"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("超长即崩","Collapse"),
   title:()=>t("训练长度 64，喂到 2048：PPL 从 1.25 爬到 4.52，而且不报任何错","Trained at 64, fed 2048: PPL climbs from 1.25 to 4.52, with no error at all"),
   cond:()=>t("外推 = 推理时喂给模型的文本，比训练时见过的更长。实验：一个用 RoPE 的 MiniGPT，训练时每段只有 64 个字，测试时直接喂更长的文本，不做任何处理。衡量指标是困惑度 PPL（第 02 课）：越低越好。","Extrapolation = feeding the model longer text at inference than it saw in training. Experiment: a RoPE MiniGPT trained on 64-character segments, tested on longer text with no fix. The metric is perplexity, PPL (lesson 02): lower is better."),

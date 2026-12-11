@@ -4,7 +4,8 @@ const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
 const note=h=>`<p class="muted note">${h}</p>`;
 const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const RL=[1.2,0.3,-0.4,2.1,0.1,-0.8,1.6,0.5];
-const S=stepper({steps:[
+const AT=[{"c": ["ffn"], "ph": "both", "n": ["FFN 换成 8 个专家", "FFN → 8 experts"]}, {"c": ["ffn"], "ph": "both", "n": ["路由器选专家", "the router picks experts"]}, {"c": ["ffn"], "ph": "train", "n": ["路由塌缩", "routing collapse"]}, {"c": ["ffn"], "ph": "train", "n": ["专家负载", "expert load"]}, {"c": ["ffn", "loss"], "ph": "train", "n": ["负载均衡 loss", "balancing loss"]}, {"c": ["ffn", "loss"], "ph": "train", "n": ["均衡系数", "balancing coefficient"]}, {"c": ["ffn"], "ph": "both", "n": ["专家分工", "expert specialization"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("算力账","Compute bill"),
   title:()=>t("MoE 把两笔账拆开：DeepSeek-V3 有 671B 参数，每个 token 只激活 37B（5.5%）","MoE splits the two bills: DeepSeek-V3 has 671B parameters but activates only 37B per token (5.5%)"),
   cond:()=>t("MoE（混合专家）：把 Block 里的车间 2（FFN）换成 8 个并排的 FFN，叫“专家”，再加一个路由器，每个 token 只送去其中 1～2 个专家。第 03 课说过 FFN 占了约 75% 的参数，MoE 改的正是这一块。","MoE (mixture of experts): replace workshop 2 (the FFN) in each block with 8 parallel FFNs called experts, plus a router that sends each token to only 1–2 of them. Lesson 03 showed the FFN holds about 75% of the parameters; MoE changes exactly that part."),

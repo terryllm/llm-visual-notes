@@ -10,7 +10,8 @@ const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
 const note=h=>`<p class="muted note">${h}</p>`;
 const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const XN=[2,4,6,8];
-const S=stepper({steps:[
+const AT=[{"c": ["norm", "ffn", "attn", "kv"], "ph": "both", "n": ["5 处改动", "five diffs"]}, {"c": ["norm"], "ph": "both", "n": ["LayerNorm → RMSNorm", "LayerNorm → RMSNorm"]}, {"c": ["ffn"], "ph": "both", "n": ["GELU-FFN → SwiGLU", "GELU-FFN → SwiGLU"]}, {"c": ["pos", "attn"], "ph": "both", "n": ["位置表 → RoPE", "position table → RoPE"]}, {"c": ["attn", "kv"], "ph": "infer", "n": ["GQA + 缓存", "GQA + cache"]}, {"c": ["emb", "attn", "ffn"], "ph": "both", "n": ["从 config 算参数", "parameters from config"]}, {"c": ["kv"], "ph": "infer", "n": ["KV Cache 显存", "KV-cache memory"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("5 个 diff","Five diffs"),
   title:()=>t("从第 07 课的 MiniGPT 到 Llama 3，只改 5 处","From lesson 07's MiniGPT to Llama 3: just five changes"),
   cond:()=>t("Llama 3（以及 Qwen、Mistral 等）不是新物种：骨架还是第 03、07 课那个 Block，只是换了 5 个零件。这一课逐个看为什么换、换完有什么不同，最后学会读 config.json。","Llama 3 (and Qwen, Mistral, …) is not a new species: the skeleton is still the block from lessons 03 and 07, with five parts swapped. This lesson looks at why each was swapped and what changes, then how to read config.json."),

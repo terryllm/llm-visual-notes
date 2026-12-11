@@ -5,7 +5,8 @@ const TOK=["X","2","0","0"," 输","送","泵","承诺","送达","日","过了","
 let pre="退",p=0.609;
 function ppOut(){return `<div class="kv"><div class="focus"><b>${(-Math.log(p)).toFixed(2)}</b><span>${t("惊讶度 −ln p","surprise −ln p")}</span></div><div><b>${(1/p).toFixed(1)}</b><span>${t("若每步都这样，困惑度 = 1/p","if every step were like this, perplexity = 1/p")}</span></div><div><b>${p.toFixed(3)}</b><span>p</span></div></div>`}
 const show=s=>s.replace(/ /g,"␣");
-stepper({
+const AT=[{"c": ["soft"], "ph": "both", "n": ["模型输出的概率分布", "the output distribution"]}, {"c": ["loss"], "ph": "eval", "n": ["惊讶度 → 困惑度", "surprise → perplexity"]}, {"c": ["loss"], "ph": "eval", "n": ["用困惑度比较模型", "compare models by perplexity"]}, {"c": ["tok"], "ph": "both"}, {"c": ["tok"], "ph": "both", "n": ["切分的副作用", "side effects of tokenization"]}, {"c": ["emb"], "ph": "both", "n": ["编号 → 向量", "number → vector"]}];
+stepper({at:AT,
  focus:{label:()=>t("前缀：","Prefix: "),items:()=>[{id:"退",label:"退"},{id:"款",label:"款"}],get:()=>pre,set:v=>{pre=v}},
  steps:[
  {nav:()=>t("一张分布","A distribution"),

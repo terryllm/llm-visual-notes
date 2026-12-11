@@ -43,7 +43,8 @@ function genStep(){const g=[...gen];const d=draw(g[g.length-1]);if(!d)return fal
 text=SAMPLE[L()]||SAMPLE.zh;build();
 const fc=()=>show(focus);
 const corpusTitle=()=>t(`课本是一整条 ${arr.length} 个字符的长串：标点和换行也算“字”`,`The corpus is one long string of ${arr.length} characters: punctuation and newlines count too`);
-const S=stepper({
+const AT=[{"c": ["text"], "ph": "train", "n": ["训练语料", "training corpus"]}, {"c": ["tok"], "ph": "both", "n": ["字 → 编号", "characters → numbers"]}, {"c": ["text", "loss"], "ph": "train", "n": ["错一位配成（输入, 答案）", "shift by one into (input, answer) pairs"]}, {"c": ["block"], "ph": "train", "n": ["bigram 用一张计数表代替整个模型", "bigram: a count table stands in for the whole model"]}, {"c": ["soft"], "ph": "both", "n": ["计数 → 概率", "counts → probabilities"]}, {"c": ["dec"], "ph": "infer", "n": ["按概率抽一个字", "draw one character"]}, {"c": ["dec", "text"], "ph": "infer", "n": ["抽出的字接回输入，循环", "append and repeat"]}];
+const S=stepper({at:AT,
  focus:{label:()=>t("看哪个字：","Focus character: "),items:()=>focusChoices().map(c=>({id:c,label:show(c)})),get:()=>focus,set:v=>{focus=v;gen=v;lastDraw=null}},
  steps:[
  {nav:()=>t("课本","Corpus"),noFocus:true,title:corpusTitle,

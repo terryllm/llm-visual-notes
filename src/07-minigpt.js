@@ -19,7 +19,8 @@ const BK=[["x",t=>t("主路上的数据：16 个字，每个字 192 个数，形
  ["FFN",t=>t("车间 2：192 → 768 → 192（中间过 GELU 激活），每个字各自加工。MiniGPT 用老式 FFN，2 个矩阵；Qwen 用 SwiGLU，3 个矩阵（第 03 课）。","Workshop 2: 192 → 768 → 192 (GELU in between), each character on its own. MiniGPT uses the classic 2-matrix FFN; Qwen uses 3-matrix SwiGLU (lesson 03).")],
  ["⊕",t=>t("残差：再加回主路，形状仍是 (1, 16, 192)，送进下一个 Block。MiniGPT 一共叠 4 个。","Residual: back onto the main road, still (1, 16, 192), on to the next block. MiniGPT stacks 4.")]];
 let blk=2,ab="val";
-const S=stepper({steps:[
+const AT=[{"c": ["block"], "ph": "both", "n": ["Pre-Norm Block", "pre-norm block"]}, {"c": ["emb", "block", "head"], "ph": "both", "n": ["模型尺寸", "model size"]}, {"c": ["tok", "emb", "pos", "block", "lnf"], "ph": "infer", "n": ["一句话走过各站", "one sentence through the stations"]}, {"c": ["head", "soft", "dec"], "ph": "infer", "n": ["输出下一个字", "the next character"]}, {"c": ["loss"], "ph": "train", "n": ["训练曲线", "training curve"]}, {"c": ["norm1", "norm2", "res1", "res2"], "ph": "train", "n": ["Norm 放在哪", "where the Norm goes"]}, {"c": ["dec"], "ph": "infer", "n": ["生成文本", "generated text"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("Block 结构","Block layout"),
   title:()=>t("MiniGPT 的 Block 和第 03 课一模一样，只是更小：192 维、4 个头、叠 4 层","MiniGPT's block is the same as lesson 03's, just smaller: 192 dims, 4 heads, 4 layers"),
   cond:()=>t("这一课用课程里的 MiniGPT 把前几课的零件装成一个能训练、能说话的模型。先看零件怎么拼：点图里任意一块看它做什么。","This lesson assembles the parts from earlier lessons into the course's MiniGPT, a model you can train and that talks. First the layout: click any part to see its job."),

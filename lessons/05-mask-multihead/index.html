@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="../../assets/common.js"></script>
 <script src="../../assets/lesson.js"></script>
+<script src="../../assets/glossary.js"></script>
 </head>
 <body>
 <nav class="top">
@@ -52,7 +53,8 @@ const Q=[[0.4761,0.3545,0.4458,-0.6742,0.2637,0.1732,0.3317,-0.0757],[0.4953,-0.
 const K=[[0.0996,0.6056,-0.4181,-0.2318,0.0329,-0.0853,-0.1795,-0.4128],[-0.1065,-0.1245,-0.4126,0.2023,-0.1584,-0.5027,-0.7229,-0.4393],[0.2476,-0.3693,0.0686,0.0982,-0.2214,-0.4238,-0.7307,-0.3791],[0.0228,-0.5666,0.15,-0.0264,-0.6633,-0.5614,-0.4357,-0.6554]];
 const head=(h)=>Q.map((q,i)=>softmax(K.map((k,j)=>j>i?-Infinity:q.slice(h*4,h*4+4).reduce((s,x,a)=>s+x*k[h*4+a],0)/2)));
 const pct=v=>Number.isFinite(v)?v.toFixed(2):"−∞";
-const S=stepper({steps:[
+const AT=[{"c": ["attn"], "ph": "both", "n": ["为什么除以 √d", "why ÷ √d"]}, {"c": ["attn"], "ph": "both", "n": ["不缩放的后果", "what goes wrong unscaled"]}, {"c": ["attn"], "ph": "both", "n": ["因果遮罩", "causal mask"]}, {"c": ["attn"], "ph": "both", "n": ["遮罩填 −∞", "mask with −∞"]}, {"c": ["attn"], "ph": "both", "n": ["多头", "multi-head"]}, {"c": ["attn"], "ph": "both", "n": ["形状追踪", "shape trace"]}, {"c": ["attn"], "ph": "both", "n": ["参数与因果验证", "parameters and causality check"]}];
+const S=stepper({at:AT,steps:[
  {nav:()=>t("分数随 √d 变大","Scores grow like √d"),
   title:()=>{const x=simulate()[di];return t(`q、k 各 ${x.d} 维时，点积分数的标准差 = ${x.sd.toFixed(2)}，几乎正好等于 √${x.d} = ${x.sq.toFixed(2)}`,`With ${x.d}-dim q and k, the dot-product scores have std ${x.sd.toFixed(2)}, almost exactly √${x.d} = ${x.sq.toFixed(2)}`)},
   cond:()=>t("浏览器实时实验：随机生成很多对 q、k，算点积，看分数一般有多大。标准差（std）= 分数一般离平均值多远；这里平均值约为 0，所以就是“平方 → 求平均 → 开根号”（均方根）。选一个维度：","Live experiment: many random q, k pairs, dot-producted; how big are the scores? Standard deviation (std) = how far scores typically sit from their mean; the mean here is about 0, so it is square → average → square root (RMS). Pick a dimension:"),
