@@ -11,6 +11,12 @@ const tk=()=>T_[L()],dims=()=>DIM[L()],vd=()=>[1,2,3,4,5,6,7,8].map(i=>t("维","
 const raw=()=>tk().map((_,j)=>P.Q[who].reduce((s,x,i)=>s+x*P.K[j][i],0));
 const wts=()=>softmax(raw().map(v=>v/SQ));
 const W_=()=>tk()[who];
+const SC=P.Q.map(q=>P.K.map(k=>q.reduce((s,x,i)=>s+x*k[i],0)));
+const SS=SC.map(r=>r.map(v=>v/SQ));
+const WT=SS.map(r=>softmax(r));
+const OUT=WT.map(w=>P.V[0].map((_,i)=>w.reduce((s,x,k)=>s+x*P.V[k][i],0)));
+const lab=(z,e)=>`<p class="muted" style="margin:4px 0 0">${t(z,e)}</p>`;
+const look=()=>tk().map(x=>t("看 "+x,"→ "+x));
 const S=stepper({
  focus:{label:()=>t("看哪个词：","Focus token: "),items:()=>tk().map((x,i)=>({id:String(i),label:x})),get:()=>String(who),set:v=>{who=+v}},
  steps:[
@@ -38,20 +44,32 @@ const S=stepper({
   after:st=>{st.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mat=b.dataset.m;S.render()});st.querySelector("#col").oninput=e=>{col=+e.target.value;S.render()}}},
  {nav:()=>t("打分","Score"),
   title:()=>{const r=raw(),j=r.indexOf(Math.max(...r));return t(`「${W_()}」的 q 和「${tk()[j]}」的 k 点积最大：${num(r[j],3)}`,`“${W_()}”'s q scores highest with “${tk()[j]}”'s k: ${num(r[j],3)}`)},
-  cond:()=>t("点积 = 逐维相乘再求和。每一行是 q 与某个词的 k 的 8 个乘积，最后一列是原始分数。","Dot product = multiply per dimension, then sum. Each row holds the 8 products of q with one token's k; the last column is the raw score."),
+  cond:()=>t("每个词都拿自己的 q，和每个词的 k 做点积，得到一张 4×4 分数表。行 = 谁在看，列 = 被看的。","Every token dots its q with every token's k, giving a 4×4 score table. Row = who is looking, column = who is looked at."),
   body:()=>{const r=raw(),j=r.indexOf(Math.max(...r));const prod=tk().map((_,k)=>P.Q[who].map((q,i)=>q*P.K[k][i]));
-   return tbl([P.Q[who]],["q"],vd(),{max:1})+tbl(prod,tk().map(x=>"q · k "+x),vd(),{sum:r,sumLabel:t("分数","score"),hr:j,max:0.3})}},
+   return lab(`① 全部分数 = Q · K<sup>T</sup>（4 × 4），一次矩阵乘法算完：「${W_()}」这一行`,`① All scores = Q · K<sup>T</sup> (4 × 4), one matrix multiply: the “${W_()}” row`)+
+    tbl(SC,tk(),look(),{hr:who,hx:[who,j],dim:true,max:1})+
+    lab(`② 这一行怎么来的：「${W_()}」的 q`,`② Where that row comes from: “${W_()}”'s q`)+tbl([P.Q[who]],["q"],vd(),{max:1})+
+    lab(`③ q 和每个词的 k 逐维相乘，最后一列求和 = 上表这一行的 4 个分数`,`③ q times each token's k, per dimension; the last column sums them = the 4 scores in that row above`)+
+    tbl(prod,tk().map(x=>"q · k "+x),vd(),{sum:r,sumLabel:t("分数","score"),hr:j,max:0.3})}},
  {nav:()=>"÷√8",
   title:()=>t("除以 √8 ≈ 2.83：分数整体缩小，排序不变","Divide by √8 ≈ 2.83: scores shrink, the order stays"),
-  cond:()=>t("维度越大点积越大，不缩放 softmax 会只盯住一个词（下一课细讲）。","Dot products grow with dimension; without scaling, softmax locks onto one token (next lesson)."),
-  body:()=>{const r=raw();return `<div class="calc">${tk().map((x,j)=>`${x}: ${num(r[j],3)} ÷ ${SQ.toFixed(3)} = ${num(r[j]/SQ,3)}`).join("\n")}</div>`}},
+  cond:()=>t("整张 4×4 表的每个数都除以 √8。维度越大点积越大，不缩放 softmax 会只盯住一个词（下一课细讲）。","Every number in the 4×4 table is divided by √8. Dot products grow with dimension; without scaling, softmax locks onto one token (next lesson)."),
+  body:()=>{const r=raw();return lab(`① 全部分数 ÷ √8（4 × 4）：「${W_()}」这一行`,`① All scores ÷ √8 (4 × 4): the “${W_()}” row`)+tbl(SS,tk(),look(),{hr:who,dim:true,max:0.5})+
+   lab(`② 这一行的计算：`,`② That row:`)+`<div class="calc">${tk().map((x,j)=>`${x}: ${num(r[j],3)} ÷ ${SQ.toFixed(3)} = ${num(r[j]/SQ,3)}`).join("\n")}</div>`}},
  {nav:()=>"softmax",
   title:()=>{const w=wts(),j=w.indexOf(Math.max(...w));return t(`「${W_()}」最关注「${tk()[j]}」（${w[j].toFixed(2)}），但四个权重都贴近平均线 0.25`,`“${W_()}” attends most to “${tk()[j]}” (${w[j].toFixed(2)}), yet all four weights hug the 0.25 uniform line`)},
-  cond:()=>t("softmax：对每个分数取 e 的次方，再除以总和；每一行加起来 = 1。虚线 = 平均分配 1/4。W 还没训练，所以几乎平均。","softmax: exponentiate each score, divide by the total; each row sums to 1. Dashed line = uniform 1/4. W is untrained, hence near uniform."),
-  body:()=>{const s=raw().map(v=>v/SQ),w=wts(),j=w.indexOf(Math.max(...w));return bars(tk().map((x,k)=>({label:x,value:w[k],text:`e^${num(s[k],3)} → ${w[k].toFixed(3)}`,focus:k===j})),{max:0.5,ref:{value:0.25,label:t("平均分配 0.25","uniform 0.25")}})}},
+  cond:()=>t("softmax 按行做：对每个分数取 e 的次方，再除以这一行的总和；每一行加起来 = 1。W 还没训练，所以几乎平均。","softmax works row by row: exponentiate each score, divide by the row total; every row sums to 1. W is untrained, hence near uniform."),
+  body:()=>{const s=raw().map(v=>v/SQ),w=wts(),j=w.indexOf(Math.max(...w));
+   return lab(`① 全部注意力权重（4 × 4），每行和 = 1：「${W_()}」这一行`,`① All attention weights (4 × 4), each row sums to 1: the “${W_()}” row`)+
+    tbl(WT,tk(),look(),{hr:who,hx:[who,j],dim:true,max:0.5,sum:WT.map(r=>r.reduce((a,b)=>a+b,0)),sumLabel:t("行和","row sum")})+
+    lab(`② 这一行画成横条，虚线 = 平均分配 1/4：`,`② That row as bars; dashed line = uniform 1/4:`)+
+    bars(tk().map((x,k)=>({label:x,value:w[k],text:`e^${num(s[k],3)} → ${w[k].toFixed(3)}`,focus:k===j})),{max:0.5,ref:{value:0.25,label:t("平均分配 0.25","uniform 0.25")}})}},
  {nav:()=>t("混合 V","Mix V"),
-  title:()=>{const w=wts();return t(`新向量 = ${w.map((x,k)=>x.toFixed(2)+"·v"+(k+1)).join(" + ")}`,`New vector = ${w.map((x,k)=>x.toFixed(2)+"·v"+(k+1)).join(" + ")}`)},
-  cond:()=>t("每一行是“权重 × 那个词的 v”，四行相加就是新向量：按相关度，从每个词那里收集一部分信息。","Each row is weight × that token's v; the four rows add up to the new vector: gathering a share of information from every token by relevance."),
-  body:()=>{const w=wts();const sc=tk().map((_,k)=>P.V[k].map(v=>v*w[k]));const out=vd().map((_,i)=>sc.reduce((s,r)=>s+r[i],0));
-   return tbl(sc,tk().map((x,k)=>w[k].toFixed(2)+" × v "+x),vd(),{max:0.3})+tbl([X[who],out],[t("旧 x","old x"),t("新 out","new out")],vd(),{hr:1,max:1})}}
+  title:()=>{const w=wts();return t(`「${W_()}」的新向量 = ${w.map((x,k)=>x.toFixed(2)+"·v"+(k+1)).join(" + ")}`,`“${W_()}”'s new vector = ${w.map((x,k)=>x.toFixed(2)+"·v"+(k+1)).join(" + ")}`)},
+  cond:()=>t("全部一起算：权重表（4×4）乘 V（4×8），得到每个词的新向量（4×8）。下面拆开选中的那一行。","All at once: the weight table (4×4) times V (4×8) gives every token's new vector (4×8). Below, the selected row is taken apart."),
+  body:()=>{const w=wts();const sc=tk().map((_,k)=>P.V[k].map(v=>v*w[k]));
+   return lab(`① 全部新向量 = 权重 · V（4 × 8）：「${W_()}」这一行`,`① All new vectors = weights · V (4 × 8): the “${W_()}” row`)+tbl(OUT,tk(),vd(),{hr:who,dim:true,max:0.3})+
+    lab(`② V（4 × 8）：每个词交出去的内容`,`② V (4 × 8): what each token hands over`)+tbl(P.V,tk(),vd(),{max:1})+
+    lab(`③ 这一行怎么来的：每个词的 v 乘上「${W_()}」给它的权重，四行相加 = 上面高亮的那一行`,`③ Where that row comes from: each token's v times the weight “${W_()}” gives it; the four rows add up to the highlighted row above`)+
+    tbl([...sc,OUT[who]],[...tk().map((x,k)=>w[k].toFixed(2)+" × v "+x),t("四行相加","sum of 4 rows")],vd(),{hr:4,max:0.3})}}
  ]});
