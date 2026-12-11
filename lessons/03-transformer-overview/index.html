@@ -104,10 +104,15 @@ const S=stepper({steps:[
    <p class="muted">${t(`已经走了 ${gen+1} 遍完整前向。第一步“订”的真实概率是 0.991（训练 2000 步的 MiniGPT）。后面几个字为示意顺序，取自同一模型的贪心输出。`,`${gen+1} full forward passes so far. The first step “订” has real probability 0.991 (MiniGPT after 2000 steps). The following characters come from the same model's greedy output.`)}</p>`},
   after:st=>{st.querySelector('[data-act="gen"]').onclick=()=>{gen=Math.min(6,gen+1);S.render()};st.querySelector('[data-act="r0"]').onclick=()=>{gen=0;S.render()}}},
  {nav:()=>t("三条路线","Three designs"),
-  title:()=>t("decoder-only 赢在“一张遮罩做所有事”：生成统一、数据好用、缓存可复用","Decoder-only won with one mask for everything: unified generation, efficient data use, reusable cache"),
-  cond:()=>t("格子 = 第 i 行的 token 能不能看第 j 列的 token。蓝 = 能看。","Cell = can the token in row i see the token in column j. Blue = visible."),
-  body:()=>{const g=(f)=>`<table class="mx">${[0,1,2,3].map(i=>`<tr>${[0,1,2,3].map(j=>`<td style="width:26px;height:22px;${f(i,j)?"background:rgba(var(--pos),.55)":""}"></td>`).join("")}</tr>`).join("")}</table>`;
-   return `<div class="kv"><div><b style="font-size:16px">Encoder-only</b><span>BERT · ${t("双向，全都能看；擅长理解，不擅长生成","bidirectional; great at understanding, not at generating")}</span>${g(()=>1)}</div><div><b style="font-size:16px">Encoder-Decoder</b><span>T5 · ${t("编码端双向 + 解码端因果；适合翻译","bidirectional encoder + causal decoder; suits translation")}</span>${g((i,j)=>j<=i||j<2)}</div><div class="focus"><b style="font-size:16px">Decoder-only</b><span>GPT / Llama / Qwen · ${t("只看左边；任何任务都写成“续写”","left-only; every task becomes continuation")}</span>${g((i,j)=>j<=i)}</div></div>`}}
+  title:()=>t("同样的 Block，三种搭法：区别只在“谁能看谁”，今天的大模型几乎都选了“只看左边”","Same blocks, three ways to assemble them: the only difference is who can see whom, and today's LLMs almost all see left only"),
+  cond:()=>t("这是设计模型时就定下的架构选择，训练和推理都照它来。小方格就是上一步讲的遮罩：第 i 行的 token 能不能看第 j 列的 token，蓝 = 能看。","An architecture choice made when the model is designed; training and inference both follow it. Each grid is the mask from the last step: can the token in row i see the token in column j? Blue = yes."),
+  body:()=>{const g=(f)=>`<table class="mx" style="margin-top:8px">${[0,1,2,3].map(i=>`<tr>${[0,1,2,3].map(j=>`<td style="width:26px;height:22px;${f(i,j)?"background:rgba(var(--pos),.55)":""}"></td>`).join("")}</tr>`).join("")}</table>`;
+   const card=(cls,name,who,mask,use,grid)=>`<div${cls?` class="${cls}"`:""}><b style="font-size:16px">${name}</b><span>${who}<br>${mask}<br><b style="display:inline;font-size:12.5px;color:var(--ink)">${t("用来","Used for")}：</b>${use}</span>${grid}</div>`;
+   return `<div class="kv">`+
+    card("","Encoder-only",t("代表：BERT","e.g. BERT"),t("遮罩：全都能看（双向）","Mask: everyone sees everyone"),t("读懂一段话：搜索排序、文本分类。不会写。","understanding text: search ranking, classification. It can't write."),g(()=>1))+
+    card("","Encoder-Decoder",t("代表：T5","e.g. T5"),t("遮罩：前 2 格是输入，全看得到；后面是输出，只看左边","Mask: first 2 = input, fully visible; the rest = output, left only"),t("输入一段 → 输出另一段：翻译、摘要。","input → output: translation, summarization."),g((i,j)=>j<=i||j<2))+
+    card("focus","Decoder-only",t("代表：GPT、Llama、Qwen","e.g. GPT, Llama, Qwen"),t("遮罩：只看左边（因果）","Mask: left only (causal)"),t("把一切任务都写成“续写”：聊天、写作、写代码、翻译。","every task written as continuation: chat, writing, code, translation."),g((i,j)=>j<=i))+
+    `</div><p class="muted">${t("为什么今天几乎都是 Decoder-only：① 任务格式统一，什么都是“接着往下写”；② 训练时每个位置都是一道题（上一步的并行），同样的数据练得更多；③ 推理时前面算过的 K、V 可以缓存复用（第 09 课）。","Why decoder-only won: (1) one task format, everything is “keep writing”; (2) every position is a training example (the parallelism from the last step), so the same data teaches more; (3) at inference, past K and V can be cached and reused (lesson 09).")}</p>`}}
 ]});
 
 }
