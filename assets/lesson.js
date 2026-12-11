@@ -119,7 +119,7 @@
     let beats = [];
     const joins = (el) => {
       if (el.dataset.join === "next") return true;
-      if (el.classList.contains("row")) return true;
+      if (el.classList.contains("row") && el.querySelector("button,input,select,label")) return true;
       if (el.tagName === "P" && el.classList.contains("muted") && !el.classList.contains("note")) {
         const tx = el.textContent.trim(), nx = el.nextElementSibling;
         if (!nx || nx.tagName === "P") return false;
