@@ -16,6 +16,13 @@ These came up again and again while the owner studied; apply them to every step.
 10. **Check claims.** Explanations of model behaviour must match current research (e.g. 9.11 vs 9.9 is not caused by token count); cite in the footer.
 11. **Progressive reveal.** The stepper shows only the title + condition first; body chunks are revealed one by one (Continue / Space / →). Write bodies as a sequence of chunks in teaching order: caption (`p.muted`, numbered ①②… or ending in a colon) + its figure/table, then the next. A closing remark is its own `p.muted`. Use `data-join="next"` / `data-beat="new"` to override grouping.
 
+## Learning aids (2026-12-12)
+- **You-are-here strip**: every lesson defines `const AT=[…]` (one entry per step: `{c:[part ids], ph:"train|infer|both|eval", n:[zh,en]}`) and passes `at:AT` to `stepper`. Part ids: text, tok, emb, pos, norm1, attn, kv, res1, norm2, ffn, res2, lnf, head, soft, dec, loss; shorthands block, norm, res. Keep AT in sync when steps are added, removed or reordered.
+- **Term cards**: `assets/glossary.js` holds the glossary (`[id, zh aliases, en aliases, zh def, en def, "NN-slug#step"]`). First occurrence per step is underlined. “Ask Claude” uses the artifact `sample` capability and appears only when `window.claude` exists. Update a term's step reference when steps move.
+- **Map**: `map/index.html` (hand-written, not generated). Component internals link to lesson steps; keep them in sync.
+- The owner does not want quizzes, review systems or “activate prior knowledge” boxes in the notes.
+- Rollback points and per-feature commits are listed in CHANGELOG.md; tags can't be pushed from Claude sessions, so backups are branches (`backup/...`).
+
 ## Rules
 - Never commit course material: no handout text, no figures, no course source code, no course corpora. Course code carries `lpf2-...` watermark comments tied to the owner's account.
 - Numbers must come from real runs: either recorded runs of the course code (`*.trace.json`, `outputs/*.json` in the owner's local folder `~/Desktop/llm & agent study/<chapter>/`) or live in-page computation from formulas. Small numeric examples may be adapted. Always credit the source in the page footer (`credit` in the spec).
@@ -23,5 +30,5 @@ These came up again and again while the owner studied; apply them to every step.
 - One lesson = `src/NN-slug.json` (title, lead, takeaways, credit, chapter, prev/next) + `src/NN-slug.js` (steps) [+ `src/NN-slug.data.json`, exposed as `D`]. Generate with `python3 tools/mk.py NN-slug`; commit both src and the generated `lessons/NN-slug/index.html`. No CDN, no runtime build.
 - Shared helpers in `assets/lesson.js`: `stepper`, `tbl`, `bars`, `lineChart`, `softmax`, `num`, `big`, `esc`. Bilingual strings use `t(zh, en)`; steps re-render on language change.
 - Test every step in zh and en with a headless browser (no page errors) before pushing.
-- When adding a lesson, update the cards in `index.html`, both tables in `README.md`, and prev/next links.
+- When adding a lesson, update the cards in `index.html`, both tables in `README.md`, prev/next links, the lesson's `AT`, the map's links and any glossary references.
 - Site: GitHub Pages is off at the owner's request; the owner reads a private claude.ai artifact copy (links rewritten to explicit index.html).

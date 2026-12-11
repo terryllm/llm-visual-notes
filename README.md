@@ -24,6 +24,15 @@
 | 12 | 1.4.4 | [长上下文与外推](lessons/12-long-context/) |
 | 13 | 1.4.5 | [MoE：参数和算力两笔账](lessons/13-moe/) |
 
+## 学习辅助
+
+- **逐块揭示**：每一步先只看标题（结论）和一句说明，按空格 / → 一块块展开；勾“一次全部显示”用于复习。
+- **你在这里**：每一步标题上方的迷你流程条，高亮这一步讲的是 Transformer 的哪个部件、发生在训练还是推理时；点它跳到全景图。
+- **术语卡**：带虚线下划线的词点一下就有解释和“细讲在第几课”；在 Claude 里打开时可以“问 Claude”（也可以选中任意文字），回答结合当前这一步。
+- **终章 · 全景图**（`map/`）：把 13 课拼回一张 Transformer 流程图，点任意部件放大，看它内部每个环节在哪一课讲。
+
+更新记录和回退方法见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 设计原则
 
 - **标题即结论**：每一步的标题写结论，副标题写数据与条件（种子、维度、样本量）。
@@ -74,6 +83,8 @@ Design: the step title is the takeaway and the subtitle states the conditions; b
 Edit `src/NN-slug.json` / `src/NN-slug.js`, then `python3 tools/mk.py NN-slug`. Shared helpers live in `assets/lesson.js`.
 
 This repo contains only original pages, code and sample text. A few small examples and recorded results come from a course's companion code and are credited on each page; no course handouts, source code or figures are included.
+
+Learning aids: progressive reveal (Space / → to continue), a “You are here” strip above every step, tap-to-explain term cards with “Ask Claude” when opened inside Claude, and a final zoomable Transformer map (`map/`). See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
