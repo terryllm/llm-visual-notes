@@ -25,11 +25,16 @@ const S=stepper({
    ["Q","K","V"].map(m=>`<p class="muted" style="margin:0">${m} = X · W<sub>${m}</sub>　${t("（每行是一个词的 "+m.toLowerCase()+"）","(each row is one token's "+m.toLowerCase()+")")}</p>`+tbl(P[m],tk(),vd(),{hr:who,dim:true,max:1})).join("")},
  {nav:()=>t("投影","Project"),
   title:()=>{const r=P[mat][who][col];return t(`怎么算出来的：「${W_()}」的 ${mat.toLowerCase()} 第 ${col+1} 个数 = 它的 x 与 W<sub>${mat}</sub> 第 ${col+1} 列的点积 = ${num(r,3)}`,`How it is computed: number ${col+1} of “${W_()}”’s ${mat.toLowerCase()} = its x · column ${col+1} of W<sub>${mat}</sub> = ${num(r,3)}`)},
-  cond:()=>t("上一步那三张表里的每个数，都是这样算的。W 是随机初始化的 8×8 矩阵（seed 42），还没训练，所以 q、k、v 里的数暂时没有实际含义。切换矩阵或列：","Every number in the last step's three tables is computed like this. W is a randomly initialized 8×8 matrix (seed 42), not yet trained, so the numbers in q, k, v carry no meaning yet. Switch matrix or column:"),
-  body:()=>{const x=X[who],Wm=W[mat],r=P[mat][who],lc=mat.toLowerCase();
+  cond:()=>t("上一步那三张表里的每个数，都是这样算的。从上往下看：整张表怎么批量算，和其中一格怎么算。W 是随机初始化的 8×8 矩阵（seed 42），还没训练，所以 q、k、v 里的数暂时没有实际含义。切换矩阵或列：","Every number in the last step's three tables is computed like this. Read top to bottom: the whole table at once, and one cell of it. W is a randomly initialized 8×8 matrix (seed 42), not yet trained, so the numbers in q, k, v carry no meaning yet. Switch matrix or column:"),
+  body:()=>{const x=X[who],Wm=W[mat],r=P[mat][who],lc=mat.toLowerCase(),M=mat;
+   const lab=(z,e)=>`<p class="muted" style="margin:4px 0 0">${t(z,e)}</p>`;
    return `<div class="row">${["Q","K","V"].map(m=>`<button data-m="${m}" class="${m===mat?"sel":""}">W<sub>${m}</sub></button>`).join("")}<label>${t("列","column")} <input type="range" id="col" min="0" max="7" step="1" value="${col}"></label><b>${col+1}</b></div>`+
-   tbl([x],[W_()],dims(),{max:1})+tbl(Wm,dims(),vd(),{hc:col,max:0.4})+
-   `<div class="calc">${lc}[${col+1}] = ${x.map((xi,i)=>`${xi.toFixed(1)}×${num(Wm[i][col])}`).join(" + ")}\n      = ${num(r[col],3)}</div>`+tbl([r],[lc],vd(),{hc:col,max:1})},
+   lab(`① 输入 X（4 个词 × 8 维）：「${W_()}」这一行`,`① Input X (4 tokens × 8 dims): the “${W_()}” row`)+tbl(X,tk(),dims(),{hr:who,dim:true,max:1})+
+   lab(`② × W<sub>${M}</sub>（8 × 8）：第 ${col+1} 列`,`② × W<sub>${M}</sub> (8 × 8): column ${col+1}`)+tbl(Wm,dims(),vd(),{hc:col,max:0.4})+
+   lab(`③ 这一行和这一列逐个相乘再相加，得到一个数：`,`③ Multiply that row and column element by element, then add: one number`)+
+   `<div class="calc">${lc}[${col+1}] = ${x.map((xi,i)=>`${xi.toFixed(1)}×${num(Wm[i][col])}`).join(" + ")}\n      = ${num(r[col],3)}</div>`+
+   lab(`④ = ${M}（4 × 8）：每个词的每一列都这样算一次，4 × 8 = 32 次点积，就是一次矩阵乘法 X · W<sub>${M}</sub>。刚算的那格加粗。`,`④ = ${M} (4 × 8): every token × every column, 4 × 8 = 32 dot products, i.e. one matrix multiply X · W<sub>${M}</sub>. The cell just computed is bold.`)+
+   tbl(P[mat],tk(),vd(),{hr:who,hc:col,hx:[who,col],dim:true,max:1})},
   after:st=>{st.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mat=b.dataset.m;S.render()});st.querySelector("#col").oninput=e=>{col=+e.target.value;S.render()}}},
  {nav:()=>t("打分","Score"),
   title:()=>{const r=raw(),j=r.indexOf(Math.max(...r));return t(`「${W_()}」的 q 和「${tk()[j]}」的 k 点积最大：${num(r[j],3)}`,`“${W_()}”'s q scores highest with “${tk()[j]}”'s k: ${num(r[j],3)}`)},

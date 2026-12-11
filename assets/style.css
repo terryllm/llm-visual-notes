@@ -28,7 +28,8 @@ textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-
 .mx th{font:12px var(--sans);color:var(--sub);font-weight:400;background:var(--panel)}
 .mx td.rl{font-family:var(--sans);text-align:left;background:var(--panel)}
 .mx tr.hr td{outline:2px solid var(--accent);outline-offset:-2px}
-.mx td.hc{box-shadow:inset 0 0 0 2px var(--warn)}
+.mx td.hc{box-shadow:inset 0 0 0 2px var(--accent)}
+.mx td.hx{box-shadow:inset 0 0 0 3px var(--accent);font-weight:700;color:var(--accent)}
 .mx td.sum{font-weight:600;background:var(--panel)}
 .scroll{overflow-x:auto}
 .calc{font:13px/1.8 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px}

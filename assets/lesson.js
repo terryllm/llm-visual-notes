@@ -27,7 +27,7 @@
     M.forEach((r, i) => {
       const dim = o.dim && o.hr !== undefined && o.hr !== i;
       h += `<tr class="${o.hr === i ? "hr" : ""}${dim ? " dimrow" : ""}"><td class="rl">${esc(rl[i])}</td>` +
-        r.map((v, j) => `<td class="${o.hc === j ? "hc" : ""}" style="${mode === "none" ? "" : cellBg(v, mode, max)}">${fmt(v, i, j)}</td>`).join("") +
+        r.map((v, j) => `<td class="${o.hx && o.hx[0] === i && o.hx[1] === j ? "hx" : o.hc === j ? "hc" : ""}" style="${mode === "none" ? "" : cellBg(v, mode, max)}">${fmt(v, i, j)}</td>`).join("") +
         (o.sum ? `<td class="sum">${fmt(o.sum[i])}</td>` : "") + "</tr>";
     });
     return h + "</table></div>";
