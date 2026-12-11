@@ -2,9 +2,11 @@ function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return
 function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 let SIM=null;
 function simulate(){if(SIM)return SIM;const r=rng(7),D=[8,64,512,4096],out=[];
- for(const d of D){const N=d>=512?600:3000;let s=0,s2=0;for(let n=0;n<N;n++){let dot=0;for(let i=0;i<d;i++)dot+=gauss(r)*gauss(r);s+=dot;s2+=dot*dot}const sd=Math.sqrt(s2/N-(s/N)**2);
+ for(const d of D){const N=d>=512?600:3000;let s=0,s2=0;const ex=[];for(let n=0;n<N;n++){let dot=0;for(let i=0;i<d;i++)dot+=gauss(r)*gauss(r);s+=dot;s2+=dot*dot;if(n<5)ex.push(dot)}const sd=Math.sqrt(s2/N-(s/N)**2);
   const M=d>=512?150:400;let mu=0,ms=0;for(let m=0;m<M;m++){const q=Array.from({length:d},()=>gauss(r));const sc=[];for(let k=0;k<16;k++){let dot=0;for(let i=0;i<d;i++)dot+=q[i]*gauss(r);sc.push(dot)}mu+=Math.max(...softmax(sc));ms+=Math.max(...softmax(sc.map(x=>x/Math.sqrt(d))))}
-  out.push({d,sd,sq:Math.sqrt(d),un:mu/M,sc:ms/M})}return SIM=out}
+  out.push({d,sd,sq:Math.sqrt(d),un:mu/M,sc:ms/M,ex})}return SIM=out}
+const pair=x=>{const m=x.sq*1.15,row=(l,v,c,tc)=>`<i style="font-style:normal;font-size:12.5px;color:var(--sub)">${l}</i><i style="display:block;height:12px;background:var(--line);border-radius:3px;overflow:hidden"><i style="display:block;width:${(v/m*100).toFixed(1)}%;height:100%;background:${c}"></i></i><i style="font:600 12.5px var(--mono);font-style:normal;color:${tc}">${v.toFixed(2)}</i>`;
+ return `<p style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin:10px 0 6px">${row(t("实测","measured"),x.sd,"var(--focus)","var(--focus)")}${row("√"+x.d,x.sq,"var(--grey)","var(--ink)")}</p>`};
 const TOK={zh:["输送泵","承诺送达","没到","退款"],en:["pump","promised","not arrived","refund"]};const tk=()=>TOK[L()];
 const SCORES=[[0.77,0.30,0.11,0.28],[0.30,0.69,0.50,0.24],[0.11,0.50,0.78,0.54],[0.28,0.24,0.54,1.01]];
 const masked=SCORES.map((r,i)=>r.map((v,j)=>j<=i?v:-Infinity));
@@ -17,8 +19,10 @@ const pct=v=>Number.isFinite(v)?v.toFixed(2):"−∞";
 const S=stepper({steps:[
  {nav:()=>t("为什么除以 √d","Why ÷√d"),
   title:()=>{const s=simulate();return t(`维度 4096 时，不缩放的 softmax 平均把 ${(s[3].un*100).toFixed(0)}% 的权重押给一个词`,`At 4096 dims, unscaled softmax puts ${(s[3].un*100).toFixed(0)}% of the weight on one token on average`)},
-  cond:()=>t("浏览器实时实验：随机生成很多对 q、k，算点积。上面四张卡片：实测的分数大小几乎正好等于 √d。下图：16 个候选词时最大权重的平均值，平均分配应为 1/16 = 0.0625。","Live experiment: many random q, k pairs, dot-producted. Cards: the measured score size is almost exactly √d. Chart: average largest weight among 16 candidates (uniform would be 1/16 = 0.0625)."),
-  body:()=>{const s=simulate();return `<div class="kv">${s.map(x=>`<div><span>${t(`q、k 各 ${x.d} 维`,`q, k: ${x.d} dims each`)}</span><b>${x.sd.toFixed(2)}</b><span>${t("实测：分数的典型大小（标准差）","measured: typical score size (std)")}<br>${t(`公式：√${x.d} = `,`formula: √${x.d} = `)}${x.sq.toFixed(2)}</span></div>`).join("")}</div>`+
+  cond:()=>t("浏览器实时实验：随机生成很多对 q、k，算点积。上面四组：蓝条 = 实测的分数典型大小（标准差），灰条 = √d，两条几乎一样长。下图：16 个候选词时最大权重的平均值，平均分配应为 1/16 = 0.0625。","Live experiment: many random q, k pairs, dot-producted. Top: blue = measured typical score size (std), grey = √d; the two bars are almost equal. Chart: average largest weight among 16 candidates (uniform would be 1/16 = 0.0625)."),
+  body:()=>{const s=simulate();return `<div class="kv">${s.map(x=>`<div><b style="font-size:15px">${t(`q、k 各 ${x.d} 维`,`q, k: ${x.d} dims each`)}</b><span style="overflow-wrap:anywhere">${t("抽到的几个分数：","a few sampled scores: ")}${x.ex.map(v=>num(v,1)).join(t("、",", "))}…</span>`+
+   pair(x)+
+   `<span>${t("实测 ÷ √d = ","measured ÷ √d = ")}<b style="display:inline;font-size:13px">${(x.sd/x.sq).toFixed(2)}</b></span></div>`).join("")}</div>`+
    lineChart([{name:t("不缩放","unscaled"),xs:s.map(x=>x.d),ys:s.map(x=>x.un),warn:true,dots:true},{name:t("除以 √d","÷ √d"),xs:s.map(x=>x.d),ys:s.map(x=>x.sc),focus:true,dots:true}],{logx:true,xticks:[8,64,512,4096],ymin:0,ymax:1,refs:[{y:0.0625,label:t("平均 1/16","uniform 1/16")}],xlabel:t("维度 d（对数轴）","dimension d (log axis)"),ylabel:t("最大权重","max weight"),h:260})+
    `<p class="muted">${t("标准差几乎正好是 √d：维度越大分数越极端。除以 √d 后，无论多少维，最大权重都稳在约 0.25，模型保留了“综合参考多个词”的能力；softmax 饱和时梯度趋近 0，训练也会停滞。","The std is almost exactly √d: higher dimensions give more extreme scores. After ÷√d the largest weight stays near 0.25 at any size, so the model can still blend several tokens; a saturated softmax also has near-zero gradients and stalls training.")}</p>`}},
  {nav:()=>"Causal mask",
