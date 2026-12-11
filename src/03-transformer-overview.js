@@ -9,6 +9,23 @@ const ST=[["Token id","token ids","(T,)",t=>t("文字先被切成 token，每个
  ["Norm","Norm","(T, 1536)",t=>t("最后整理一次数值尺度。","One last rescaling of the values.")],
  ["LM Head","LM head","(T, 151936)",t=>t("乘回词表大小：每个位置得到 151,936 个分数（logits）。","Multiply back to vocabulary size: 151,936 scores (logits) per position.")],
  ["softmax → 下一个 token","softmax → next token","(151936,)",t=>t("只取最后一个位置的分数，变成概率，抽出下一个 token。","Take the last position's scores, turn them into probabilities, draw the next token.")]];
+function blockFig(){
+ const F="var(--focus)",G="var(--grey)",S="var(--sub)",K="var(--ink)";
+ const ramp=(x0,bx,ex,fill,stroke,name,sub,tc)=>
+  `<path d="M${x0} 170 V60 H${bx}" fill="none" stroke="${G}" stroke-width="2"/>`+
+  `<rect x="${x0-24}" y="100" width="48" height="24" rx="12" fill="var(--panel)" stroke="${G}"/><text x="${x0}" y="116" font-size="12" text-anchor="middle" fill="${S}">Norm</text>`+
+  `<rect x="${bx}" y="28" width="${ex-bx-30}" height="64" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`+
+  `<text x="${(bx+ex-30)/2}" y="55" font-size="16" font-weight="600" text-anchor="middle" fill="${tc}">${name}</text>`+
+  `<text x="${(bx+ex-30)/2}" y="76" font-size="12" text-anchor="middle" fill="${S}">${sub}</text>`+
+  `<path d="M${ex-30} 60 H${ex} V158" fill="none" stroke="${G}" stroke-width="2"/><path d="M${ex-5} 150 L${ex} 158 L${ex+5} 150" fill="none" stroke="${G}" stroke-width="2"/>`+
+  `<circle cx="${ex}" cy="170" r="11" fill="var(--bg)" stroke="${S}" stroke-width="1.5"/><text x="${ex}" y="175" font-size="15" text-anchor="middle" fill="${S}">+</text>`;
+ return `<div class="fig"><svg viewBox="0 0 560 222" role="img" aria-label="${esc(t("Block 结构图","Block diagram"))}">`+
+  `<line x1="12" y1="170" x2="540" y2="170" stroke="${G}" stroke-width="6" stroke-linecap="round"/><path d="M536 162 L550 170 L536 178" fill="${G}"/>`+
+  `<text x="12" y="198" font-size="13" fill="${K}">x ${t("进","in")}</text><text x="550" y="198" font-size="13" text-anchor="end" fill="${K}">${t("出 → 下一层","out → next layer")}</text>`+
+  `<text x="280" y="214" font-size="12" text-anchor="middle" fill="${S}">${t("主路（残差）：原来的信息一路直通，车间只往上“加”","Main road (residual): the original signal runs straight through; workshops only add to it")}</text>`+
+  ramp(44,76,262,"var(--accentBg)",F,t("车间 1 · Attention","1 · Attention"),t("token 之间交换信息","tokens exchange info"),F)+
+  ramp(296,328,514,"var(--panel)",G,t("车间 2 · FFN","2 · FFN"),t("每个 token 各自加工","each token on its own"),K)+
+  `</svg></div>`}
 let sta=1,gen=0;
 const PROMPT=[..."用户：你好，我买的X200输送泵"];
 const flow=(h)=>`<div class="flow">${ST.map((s,k)=>`<span class="st${k===h?" hit":""}" data-act="st" data-k="${k}" role="button" tabindex="0">${esc(t(s[0],s[1]))}<br><small>${s[2]}</small></span>${k<ST.length-1?'<span class="ar">→</span>':""}`).join("")}</div>`;
@@ -19,10 +36,9 @@ const S=stepper({steps:[
   body:()=>flow(sta)+`<div class="calc">${esc(t(ST[sta][0],ST[sta][1]))}  ${ST[sta][2]}\n${esc(ST[sta][3](t))}</div>`,
   after:st=>st.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{sta=+e.dataset.k;S.render()})},
  {nav:()=>t("Block 里面","Inside a block"),
-  title:()=>t("Block = 两个车间 + 两条纪律：只有 Attention 让 token 互相交流","A block = two workshops + two rules: only attention lets tokens talk to each other"),
-  cond:()=>t("现代模型（含 Qwen、Llama）用 Pre-Norm：先 Norm 再进车间，车间的输出加回主路（残差）。","Modern models (Qwen, Llama) use pre-norm: normalize before each workshop, then add its output back to the main road (residual)."),
-  body:()=>`<div class="flow"><span class="st">x</span><span class="ar">→</span><span class="st">Norm</span><span class="ar">→</span><span class="st hit">Attention<br><small>${t("token 之间交换信息","tokens exchange info")}</small></span><span class="ar">→</span><span class="st">+ x</span><span class="ar">→</span><span class="st">Norm</span><span class="ar">→</span><span class="st">FFN<br><small>${t("每个 token 各自加工","each token alone")}</small></span><span class="ar">→</span><span class="st">+</span></div>
-  <div class="kv"><div class="focus"><b>Attention</b><span>${t("唯一跨 token 的计算：看别的词，收集信息","the only cross-token step: look at other tokens, gather information")}</span></div><div><b>FFN</b><span>${t("逐个 token 独立的两层网络","a per-token two-layer network")}</span></div><div><b>${t("残差","Residual")}</b><span>${t("主路直通，车间只是“匝道”，梯度不易断","the main road passes straight through; workshops are on-ramps")}</span></div><div><b>Norm</b><span>${t("进车间前把数值拉回稳定尺度","keeps values on a stable scale before each workshop")}</span></div></div>`},
+  title:()=>t("一个 Block = 主路上的两个车间：只有 Attention 让 token 互相交流","A block = two workshops off one main road: only attention lets tokens talk"),
+  cond:()=>t("Qwen2.5-1.5B 把同样的 Block 叠 28 层。灰色是辅助设施：Norm 在进车间前“调音量”，⊕ 把车间的产出加回主路（残差）。","Qwen2.5-1.5B stacks this block 28 times. Grey = support: Norm rescales before each workshop; ⊕ adds the workshop's output back onto the main road (residual)."),
+  body:()=>blockFig()+`<div class="kv"><div class="focus"><b>Attention</b><span>${t("车间 1：每个 token 去看别的 token，把有用信息收集过来。唯一跨 token 的一步。","Workshop 1: each token looks at the others and gathers what it needs. The only cross-token step.")}</span></div><div><b>FFN</b><span>${t("车间 2：每个 token 关起门来，各自加工收集到的信息。","Workshop 2: each token processes what it gathered, on its own.")}</span></div><div><b>${t("辅助设施","Support")}</b><span>${t("Norm 防止数值越算越大或越小；残差让原信息一路直通，28 层叠起来也不丢、好训练。","Norm keeps values from drifting; the residual road keeps the original signal through 28 layers and keeps training stable.")}</span></div></div>`},
  {nav:()=>t("参数账","Parameter bill"),
   title:()=>t("FFN 占 74.9%：参数的大头不在注意力，而在 FFN","FFN holds 74.9%: most parameters are not in attention but in the FFN"),
   cond:()=>t("Qwen2.5-1.5B：词表 151,936、维度 1536、28 层、12 个 Q 头 / 2 个 KV 头、FFN 中间维 8960；LM Head 与 Embedding 共享。横条从 0 开始。","Qwen2.5-1.5B: vocab 151,936, hidden 1536, 28 layers, 12 Q heads / 2 KV heads, FFN 8960; LM head tied to the embedding. Bars start at 0."),
