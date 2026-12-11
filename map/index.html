@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lv-base" content="../lessons/">
+<title>终章 · Transformer 全景图 | LLM Visual Notes</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/common.js"></script>
+<script src="../assets/glossary.js"></script>
+<style>
+.mapwrap{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
+@media (max-width:760px){.mapwrap{grid-template-columns:1fr}}
+.mapfig{position:sticky;top:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px}
+@media (max-width:760px){.mapfig{position:static}}
+.mapfig svg{width:100%;height:auto;display:block;max-height:78vh}
+.mapfig .bar{display:flex;gap:6px;align-items:center;padding:4px 6px}
+.mapfig .bar button{font-size:13px;min-height:32px;padding:3px 10px}
+.nd{cursor:pointer}
+.nd rect,.nd circle{transition:opacity .25s}
+.nd:focus{outline:none}
+.nd:focus rect,.nd:focus circle{stroke:var(--accent);stroke-width:2.5}
+.dim{opacity:.28}
+.detail h2{margin:0 0 4px}
+.detail .shape{font:13px var(--mono);color:var(--sub);margin:2px 0 10px}
+.inside{display:flex;flex-direction:column;gap:0;margin:8px 0 12px}
+.inside .it{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.inside .it .k{font:600 12px var(--mono);color:var(--accent);padding-top:2px}
+.inside .it .w b{display:block;font-size:14.5px}
+.inside .it .w span{font-size:13px;color:var(--sub)}
+.inside .it .w a{font-size:12.5px;margin-right:10px;white-space:nowrap}
+.inside .dn{align-self:center;color:var(--sub);font-size:14px;line-height:1;padding:3px 0}
+.lessons-at{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.lessons-at a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--bg)}
+.hint{font-size:13px;color:var(--sub)}
+</style>
+</head>
+<body>
+<nav class="top">
+  <a class="home" href="../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
+  <span class="sp"></span>
+  <a href="../lessons/13-moe/"><span class="zh">上一课</span><span class="en">Prev</span></a>
+  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+</nav>
+<main>
+<p class="muted"><span class="zh">终章 · 把 13 课拼回一张图</span><span class="en">Finale · the 13 lessons put back into one picture</span></p>
+<h1><span class="zh">Transformer 全景图</span><span class="en">The Transformer, all in one map</span></h1>
+<p class="lead"><span class="zh">一个字从输入到输出要经过的全部部件。点任意部件，图会放大到它，右边列出它内部的每个环节，以及每个环节在哪一课、哪一步讲过。</span><span class="en">Every part a token passes through, from input to output. Click any part: the map zooms in and the panel lists each piece inside it, with the lesson and step that covers it.</span></p>
+<div class="mapwrap">
+  <div class="mapfig"><div class="bar"><button id="back" type="button"></button><span class="hint" id="where"></span></div><svg id="svg" viewBox="0 0 520 1000" role="img"></svg></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</div>
+<footer><span class="zh">尺寸按第 03 课的 Qwen2.5-1.5B 标注（T = token 数）。全景图为本项目原创。</span><span class="en">Shapes follow lesson 03's Qwen2.5-1.5B (T = number of tokens). Map is original to this project.</span></footer>
+</main>
+<script>
+(function(){
+const EXPL=location.protocol==="file:"||/index\.html$/.test(location.pathname);
+const LK=(ref)=>{const [s,n]=ref.split("#");return `../lessons/${s}/${EXPL?"index.html":""}#step-${n}`};
+const LN=(ref)=>ref.slice(0,2);
+// [x, y, w, h, kind]  kind: box | big | side | dot
+const G={text:[130,14,200,40,"box"],tok:[130,84,200,40,"box"],emb:[130,154,200,40,"box"],pos:[350,154,150,40,"side"],
+ norm1:[150,262,160,34,"box"],attn:[130,318,200,50,"big"],kv:[350,323,150,40,"side"],res1:[230,412,0,0,"dot"],norm2:[150,450,160,34,"box"],ffn:[130,506,200,50,"big"],res2:[230,598,0,0,"dot"],
+ lnf:[150,712,160,34,"box"],head:[130,776,200,40,"box"],soft:[130,846,200,40,"box"],loss:[350,846,150,40,"side"],dec:[130,916,200,40,"box"]};
+const N={
+ text:[["输入文本","Input text"],"",[["text","一段文字","A piece of text",["01-bigram#1","07-minigpt#3"]]],t=>t("模型读进来的原始文字。推理时，生成出的新字会接到它末尾，再走一遍。","The raw text the model reads. At inference, each new token is appended to it and the whole thing runs again.")],
+ tok:[["Tokenizer","Tokenizer"],"text → (T,)",[["cut",["切成 token","Cut into tokens"],["常见词合成一块，数字拆成单个数位","common words merge, numbers split into digits"],["02-perplexity-tokenizer#4"]],["id",["换成编号","Turn into numbers"],["每个 token 查词表得到一个 id","each token's id from the vocabulary"],["01-bigram#2","07-minigpt#3"]],["pit",["副作用","Side effects"],["模型看不到字母和数位","the model can't see letters or digits"],["02-perplexity-tokenizer#5"]]],t=>t("把文字切成 token，再换成编号。模型从这里开始只认编号。","Cuts text into tokens and turns them into numbers. From here on the model sees only numbers.")],
+ emb:[["Embedding 查表","Embedding lookup"],"(T,) → (T, 1536)",[["look",["按编号查表","Look up by number"],["151,936 行 × 1536 列，取出对应的那一行","151,936 rows × 1,536 columns; take the matching row"],["02-perplexity-tokenizer#6"]],["share",["参数占比","Share of parameters"],["这张表占 Qwen2.5-1.5B 参数的 15%","15% of Qwen2.5-1.5B's parameters"],["03-transformer-overview#3"]]],t=>t("把每个编号换成一串 1536 个数（向量），后面的计算都用它。","Turns each number into a vector of 1,536 numbers that all later computation uses.")],
+ pos:[["位置信息","Position"],"(T, d)",[["learn",["可学习位置表","Learned position table"],["MiniGPT 在这里加：每个位置一个向量","MiniGPT adds one learned vector per position here"],["08-positional-encoding#2","07-minigpt#3"]],["sin",["正弦编码","Sinusoidal"],["原始 Transformer：用公式算出位置向量","original Transformer: position vectors from a formula"],["08-positional-encoding#3"]],["rope",["RoPE（Llama、Qwen）","RoPE (Llama, Qwen)"],["不在这里加，改在注意力里旋转 q、k","not added here; rotates q, k inside attention"],["08-positional-encoding#4","10-llama3#4"]]],t=>t("注意力本身分不清词序，必须另外告诉它谁在第几位。虚线框表示：有的模型在这里加，有的模型改在注意力里做。","Attention can't see word order by itself, so position must be added. Dashed: some models add it here, others inside attention.")],
+ norm1:[["Norm（车间 1 前）","Norm (before workshop 1)"],"(T, 1536) → (T, 1536)",[["vol",["调音量","Volume control"],["把每个 token 的数缩放到稳定范围","rescale each token's numbers to a stable range"],["03-transformer-overview#2"]],["rms",["LayerNorm → RMSNorm","LayerNorm → RMSNorm"],["只除以均方根，不减均值","divide by RMS only, no mean subtraction"],["10-llama3#2"]],["pre",["放在哪：Pre-Norm","Where: pre-norm"],["只在匝道上，主路原样直通","only on the ramp; the main road passes straight"],["07-minigpt#6"]]],t=>t("每个车间前都先调一次音量，免得数字越算越大或越小。","Before each workshop, rescale so numbers don't drift larger or smaller.")],
+ attn:[["Attention（车间 1）","Attention (workshop 1)"],"(T, 1536) → (T, 1536)",[
+  ["qkv",["投影出 q、k、v","Project to q, k, v"],["x 分别乘 W_Q、W_K、W_V","x times W_Q, W_K, W_V"],["04-self-attention#2","04-self-attention#3"]],
+  ["rope",["旋转 q、k（RoPE）","Rotate q, k (RoPE)"],["按位置转角度，分数只看相对距离","turn by position; scores depend only on distance"],["08-positional-encoding#4","12-long-context#3"]],
+  ["score",["q · k 打分","Score q · k"],["每个 token 的 q 和每个 k 做点积","each q dotted with every k"],["04-self-attention#4"]],
+  ["scale",["÷ √d","÷ √d"],["把分数拉回 1 左右","bring scores back near 1"],["05-mask-multihead#1","05-mask-multihead#2"]],
+  ["mask",["Causal mask","Causal mask"],["看不到后面：填 −∞","can't see ahead: fill −∞"],["05-mask-multihead#3","05-mask-multihead#4"]],
+  ["sm",["softmax → 权重","softmax → weights"],["每行加起来 = 1","each row sums to 1"],["04-self-attention#6"]],
+  ["mix",["按权重混合 v","Weighted mix of v"],["得到带上下文的新向量","a new, context-aware vector"],["04-self-attention#7"]],
+  ["heads",["多头：切开 → 拼回 → W_O","Heads: split → join → W_O"],["12 个头各算一遍","12 heads, each computed separately"],["05-mask-multihead#5","05-mask-multihead#6"]],
+  ["gqa",["GQA：K、V 头共享","GQA: shared K, V heads"],["12 个 Q 头共用 2 套 K、V","12 query heads share 2 K, V sets"],["06-attention-variants#3","10-llama3#5"]]],t=>t("Block 里唯一让 token 互相交流的地方：每个 token 看前面的 token，按相关程度收集信息。","The only place in a block where tokens talk: each token looks at earlier ones and gathers information by relevance.")],
+ kv:[["KV Cache（推理时）","KV cache (inference)"],t=>t("每层每 token 存 K、V","K, V per layer per token"),[["why",["为什么能缓存","Why it can be cached"],["causal mask 让旧的 K、V 不再变","the causal mask keeps old K, V fixed"],["06-attention-variants#1","09-kv-cache#1"]],["rcw",["读 · 拼 · 写","Read · concat · write"],["新 token 只算自己的 k、v","a new token computes only its own k, v"],["09-kv-cache#2"]],["mem",["显存账","Memory bill"],["2 × 层 × KV 头 × head_dim × 字节","2 × layers × KV heads × head_dim × bytes"],["06-attention-variants#2","09-kv-cache#6"]],["pd",["Prefill 与 Decode","Prefill and decode"],["首字慢，之后快","slow first token, fast afterwards"],["09-kv-cache#5"]],["reuse",["前缀复用","Prefix reuse"],["前面不改才能接着用","reusable only while the prefix is unchanged"],["09-kv-cache#7"]]],t=>t("推理时把算过的 K、V 存起来，下一个字直接读，省计算、占显存。训练时用不到。","At inference, keep computed K, V for the next token: saves compute, costs memory. Not used in training.")],
+ res1:[["残差 ⊕（车间 1 后）","Residual ⊕ (after workshop 1)"],"x + Attention(Norm(x))",[["add",["加回主路","Add back onto the main road"],["车间只“补充”，原信息直通","the workshop only adds; the original passes through"],["03-transformer-overview#2","07-minigpt#1"]]],t=>t("原来的 x 绕过车间，和车间的产出相加。所以叠 28 层也不丢信息、好训练。","The original x skips the workshop and is added to its output, so 28 stacked layers keep the signal and train well.")],
+ norm2:[["Norm（车间 2 前）","Norm (before workshop 2)"],"(T, 1536) → (T, 1536)",[["vol",["再调一次音量","Rescale again"],["同车间 1 前的 Norm","same as the Norm before workshop 1"],["03-transformer-overview#2","10-llama3#2"]]],t=>t("送进 FFN 之前再调一次音量。","Rescale once more before the FFN.")],
+ ffn:[["FFN（车间 2）","FFN (workshop 2)"],"(T, 1536) → (T, 8960) → (T, 1536)",[["up",["放大：门 + 内容","Expand: gate + content"],["两个 1536 → 8960 的矩阵并排","two 1536 → 8960 matrices side by side"],["03-transformer-overview#3","10-llama3#3"]],["act",["门：SiLU","Gate: SiLU"],["门的值决定放行多少内容","the gate decides how much content passes"],["10-llama3#3"]],["down",["压回 1536","Shrink back to 1536"],["8960 → 1536","8960 → 1536"],["03-transformer-overview#3"]],["moe",["MoE：换成多个专家","MoE: several experts"],["路由器只选 1～2 个专家","the router picks only 1–2 experts"],["13-moe#1","13-moe#2"]]],t=>t("每个 token 各自加工收集到的信息，互不交流。参数最多的部分（约 3/4）。","Each token processes what it gathered on its own. Holds most parameters (about 3/4).")],
+ res2:[["残差 ⊕（车间 2 后）","Residual ⊕ (after workshop 2)"],"x + FFN(Norm(x))",[["add",["加回主路，进下一层","Add back, on to the next layer"],["形状不变，叠 28 层","same shape, 28 layers"],["03-transformer-overview#2","07-minigpt#1"]]],t=>t("再加回主路，送进下一个 Block。同样的 Block 叠 N 层（Qwen2.5-1.5B 是 28 层）。","Back onto the main road and into the next block; N blocks in all (28 for Qwen2.5-1.5B).")],
+ lnf:[["最终 Norm","Final Norm"],"(T, 1536) → (T, 1536)",[["vol",["最后调一次音量","A last rescale"],["然后交给 LM Head","then on to the LM head"],["07-minigpt#3"]]],t=>t("所有 Block 走完后再调一次音量。","One last rescale after all blocks.")],
+ head:[["LM Head","LM head"],"(T, 1536) → (T, 151,936)",[["score",["给每个 token 打分","Score every token"],["和词表每一行做点积 → logits","dot with every vocabulary row → logits"],["03-transformer-overview#1","07-minigpt#4"]],["tie",["和 Embedding 共用表","Shares the embedding table"],["Qwen 省下 2.3 亿参数","saves Qwen 233M parameters"],["02-perplexity-tokenizer#6"]]],t=>t("把每个位置的向量变成词表里 151,936 个 token 的分数。推理时只用最后一个位置。","Turns each position's vector into scores for all 151,936 tokens. Inference uses only the last position.")],
+ soft:[["softmax","softmax"],t=>t("logits → 概率","logits → probabilities"),[["p",["分数变概率","Scores to probabilities"],["e 的次方再除以总和","exponentiate, divide by the total"],["07-minigpt#4","11-decoding#2"]]],t=>t("把分数变成加起来等于 1 的概率。","Turns scores into probabilities that sum to 1.")],
+ loss:[["loss（训练时）","loss (training)"],t=>t("−ln p(正确答案)","−ln p(right answer)"),[["ce",["交叉熵","Cross-entropy"],["−ln(给正确答案的概率)","−ln(probability of the right answer)"],["07-minigpt#5"]],["ppl",["困惑度 = e^loss","Perplexity = e^loss"],["平均在几个字之间犹豫","how many characters it is torn between"],["02-perplexity-tokenizer#2","12-long-context#1"]],["par",["训练并行","Parallel training"],["错一位，每个位置都是一道题","shifted by one, every position is a question"],["03-transformer-overview#5"]]],t=>t("训练时拿概率和正确答案对比，算出差多少，再反向调整所有参数。","In training, compare the probabilities with the right answer, measure the gap, and adjust every parameter.")],
+ dec:[["解码（推理时）","Decoding (inference)"],t=>t("概率 → 一个 token","probabilities → one token"),[["temp",["温度","Temperature"],["把分布压尖或摊平","sharpen or flatten"],["11-decoding#2"]],["cut",["top-k / top-p","top-k / top-p"],["砍掉长尾","cut the long tail"],["11-decoding#3"]],["rep",["重复惩罚","Repetition penalty"],["防止复读","stop looping"],["11-decoding#5"]],["pick",["抽签 / greedy / beam","Draw / greedy / beam"],["选出一个 token","choose one token"],["11-decoding#1","11-decoding#6"]],["loop",["接回输入，再走一遍","Append and run again"],["一个字一个字地生成","generate token by token"],["03-transformer-overview#5","01-bigram#7"]]],t=>t("从概率里挑出一个 token，接到输入末尾，再整条流水线走一遍。","Pick one token from the probabilities, append it, and run the whole pipeline again.")]
+};
+const ORDER=["text","tok","emb","pos","norm1","attn","kv","res1","norm2","ffn","res2","lnf","head","soft","loss","dec"];
+let cur=(location.hash||"").slice(1);if(!N[cur])cur="";
+let VB=[0,0,520,1000],anim=null;
+const svg=document.getElementById("svg"),det=document.getElementById("detail");
+function nm(id){const n=N[id][0];return t(n[0],n[1])}
+function draw(){
+ const S="var(--sub)",F="var(--focus)";
+ let g=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${S}"/></marker></defs>`;
+ const arrow=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${S}" stroke-width="1.4" marker-end="url(#ah)"/>`;
+ g+=`<rect x="40" y="226" width="465" height="400" rx="16" fill="none" stroke="var(--grey)" stroke-dasharray="6 5"/><text x="495" y="246" font-size="12.5" text-anchor="end" fill="${S}">${t("Block × N（Qwen2.5-1.5B：28 层）","Block × N (Qwen2.5-1.5B: 28 layers)")}</text>`;
+ g+=arrow(230,54,230,82)+arrow(230,124,230,152)+arrow(230,194,230,260)+arrow(230,296,230,316)+arrow(230,368,230,398)+arrow(230,426,230,448)+arrow(230,484,230,504)+arrow(230,556,230,584)+arrow(230,612,230,710)+arrow(230,746,230,774)+arrow(230,816,230,844)+arrow(230,886,230,914);
+ g+=`<line x1="350" y1="174" x2="332" y2="174" stroke="${S}" stroke-dasharray="3 3"/><line x1="350" y1="343" x2="332" y2="343" stroke="${S}" stroke-dasharray="3 3"/><line x1="350" y1="866" x2="332" y2="866" stroke="${S}" stroke-dasharray="3 3"/>`;
+ g+=`<path d="M230 252 H80 V412 H214" fill="none" stroke="${S}" stroke-width="1.4" marker-end="url(#ah)"/><path d="M230 436 H80 V598 H214" fill="none" stroke="${S}" stroke-width="1.4" marker-end="url(#ah)"/><text x="86" y="340" font-size="11.5" fill="${S}" transform="rotate(-90 86 340)">${t("残差","residual")}</text><text x="86" y="525" font-size="11.5" fill="${S}" transform="rotate(-90 86 525)">${t("残差","residual")}</text>`;
+ g+=`<path d="M130 936 H18 V34 H122" fill="none" stroke="${S}" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#ah)"/><text x="12" y="520" font-size="11.5" fill="${S}" transform="rotate(-90 12 520)">${t("推理：新字接回输入，再走一遍","inference: append the new token and run again")}</text>`;
+ ORDER.forEach(id=>{const [x,y,w,h,k]=G[id],on=cur===id,dim=cur&&!on?" dim":"";
+  const stroke=on?F:(k==="side"?"var(--grey)":"var(--line)"),fill=on?"var(--accentBg)":(k==="big"?"var(--bg)":"var(--bg)");
+  if(k==="dot"){g+=`<g class="nd${dim}" data-id="${id}" tabindex="0" role="button" aria-label="${nm(id)}"><circle cx="${x}" cy="${y}" r="14" fill="${fill}" stroke="${on?F:S}" stroke-width="${on?2.5:1.5}"/><text x="${x}" y="${y+6}" font-size="18" text-anchor="middle" fill="${on?F:S}">+</text></g>`;return}
+  const lab=nm(id).replace(/（.*?）|\s*\(.*?\)/g,"");
+  g+=`<g class="nd${dim}" data-id="${id}" tabindex="0" role="button" aria-label="${nm(id)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${on?2.5:1.3}" ${k==="side"?'stroke-dasharray="5 4"':""}/><text x="${x+w/2}" y="${y+h/2+5}" font-size="${k==="big"?16:13.5}" font-weight="${k==="big"||on?600:400}" text-anchor="middle" fill="${on?F:"var(--ink)"}">${lab}</text></g>`});
+ svg.innerHTML=g;
+ svg.querySelectorAll(".nd").forEach(e=>{const go=()=>select(e.dataset.id===cur?"":e.dataset.id);e.onclick=go;e.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go()}}});
+}
+function target(){if(!cur)return[0,0,520,1000];const [x,y,w,h,k]=G[cur];const cx=k==="dot"?x:x+w/2,cy=k==="dot"?y:y+h/2;const W=380,H=Math.round(W*0.95);return[Math.max(0,Math.min(520-W,cx-W/2)),Math.max(0,Math.min(1000-H,cy-H/2)),W,H]}
+function zoom(){const to=target(),from=VB.slice(),t0=performance.now(),D=matchMedia("(prefers-reduced-motion: reduce)").matches?0:450;cancelAnimationFrame(anim);
+ const step=(now)=>{const p=D?1:Math.min(1,(now-t0)/D),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;VB=from.map((v,i)=>v+(to[i]-v)*e);svg.setAttribute("viewBox",VB.map(v=>v.toFixed(1)).join(" "));if(p<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function detail(){
+ const back=document.getElementById("back");back.textContent=cur?t("← 看全图","← Whole map"):t("点任意部件放大","Click a part to zoom");back.disabled=!cur;
+ document.getElementById("where").textContent=cur?nm(cur):"";
+ if(!cur){det.innerHTML=`<h2>${t("从上往下，一个字走过的全部部件","Top to bottom: every part a token passes")}</h2><p class="glstatic">${t("实线框是每个字都会走的主线；虚线框是旁支：位置信息（不同模型放的地方不同）、KV Cache（只在推理时）、loss（只在训练时）。中间的大虚线框是 Block，同样的结构叠 N 层；左边两条弧线是残差。","Solid boxes are the main path every token takes; dashed boxes are side branches: position (placed differently by different models), KV cache (inference only), loss (training only). The large dashed frame is the block, stacked N times; the two arcs on the left are residuals.")}</p><div class="lessons-at">${ORDER.map(id=>`<a href="#${id}">${nm(id)}</a>`).join("")}</div>`;LVG&&LVG.annotate(det,".glstatic");return}
+ const n=N[cur],shape=typeof n[1]==="function"?n[1](t):n[1];
+ det.innerHTML=`<h2>${nm(cur)}</h2><div class="shape">${esc(shape)}</div><p class="glstatic">${n[3](t)}</p><h3 style="margin:14px 0 4px">${t("放大看里面","Inside, step by step")}</h3><div class="inside">${n[2].map((it,k)=>`${k?'<span class="dn">↓</span>':""}<div class="it"><span class="k">${k+1}</span><div class="w"><b>${esc(Array.isArray(it[1])?t(it[1][0],it[1][1]):t(it[1],it[2]))}</b><span>${esc(Array.isArray(it[1])?t(it[2][0],it[2][1]):"")}</span><div>${it[3].map(r=>`<a href="${LK(r)}">${t("第 "+LN(r)+" 课 · 第 "+r.split("#")[1]+" 步 →","Lesson "+LN(r)+" · step "+r.split("#")[1]+" →")}</a>`).join("")}</div></div></div>`).join("")}</div>`;
+ LVG&&LVG.annotate(det,".glstatic, .inside .w span");
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function select(id){cur=id;try{history.replaceState(null,"",id?"#"+id:location.pathname)}catch(e){}draw();zoom();detail();if(id&&innerWidth<=760)det.scrollIntoView({block:"start",behavior:"smooth"})}
+document.getElementById("back").onclick=()=>select("");
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(N[h]&&h!==cur)select(h)});
+window.addEventListener("langchange",()=>{draw();detail()});
+draw();VB=target();svg.setAttribute("viewBox",VB.join(" "));detail();
+})();
+</script>
+</body>
+</html>
