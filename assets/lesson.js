@@ -38,7 +38,7 @@
     const ref = o.ref ? `<i class="ref" style="left:${Math.min(o.ref.value / max * 100, 100).toFixed(1)}%" title="${esc(o.ref.label || "")}"></i>` : "";
     const rows = items.map((x) => `<div class="bar${x.focus ? " hit" : ""}${x.warn ? " warn" : ""}"><span>${esc(x.label)}</span><span class="b">${ref}<i style="width:${Math.max(0, Math.min(x.value / max * 100, 100)).toFixed(1)}%"></i></span><span class="v">${x.text !== undefined ? x.text : num(x.value)}</span></div>`).join("");
     const lg = o.ref && o.ref.label ? `<p class="muted reflabel">┆ ${esc(o.ref.label)}</p>` : "";
-    return rows + lg;
+    return `<div class="bars">${rows}${lg}</div>`;
   }
   // SVG line chart. series: [{name, xs, ys, focus, warn, dash}], o: {w,h,xlabel,ylabel,logx,logy,refs:[{y,label}],xrefs:[{x,label}],yfmt,xfmt,ymin,ymax}
   function lineChart(series, o = {}) {
@@ -82,31 +82,106 @@
   const softmax = (a) => { const m = Math.max(...a.filter(Number.isFinite)); const e = a.map((x) => (Number.isFinite(x) ? Math.exp(x - m) : 0)); const z = e.reduce((p, q) => p + q, 0); return e.map((x) => x / z); };
 
   // Stepper. cfg: {steps:[{nav:()=>label, title:()=>takeaway, cond:()=>conditions, body:()=>html, after:()=>void}], mount:'#id', focus:{label:()=>str, items:()=>[{id,label}], get:()=>id, set:(id)=>void}}
+  // Step-by-step lesson with progressive reveal.
+  // Each step opens with only its title (the takeaway) and condition line; the body's
+  // chunks ("beats") are revealed one at a time with the Continue bar, Space, Enter or →.
+  // A caption (p.muted ending in a colon) or a control row (.row) joins the chunk after it;
+  // an element with data-join="next" does too; data-beat="new" forces a new chunk.
   function stepper(cfg) {
     const root = document.querySelector(cfg.mount || "#lesson");
     let i = 0;
+    const rev = {}, lastShown = {};
+    let all = false;
+    try { all = localStorage.getItem("lvn-reveal-all") === "1"; } catch (e) {}
     try { const h = +location.hash.replace("#step-", ""); if (h >= 1 && h <= cfg.steps.length) i = h - 1; } catch (e) {}
-    root.innerHTML = '<div class="focusbar row"></div><div class="steps"></div><div class="stage"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
-    const fb = root.querySelector(".focusbar"), sb = root.querySelector(".steps"), st = root.querySelector(".stage"), cnt = root.querySelector(".cnt");
+    root.innerHTML = '<div class="focusbar row"></div><div class="steps"></div><div class="stage"></div><div class="reveal"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
+    const fb = root.querySelector(".focusbar"), sb = root.querySelector(".steps"), st = root.querySelector(".stage"), cnt = root.querySelector(".cnt"), rb = root.querySelector(".reveal");
+    let beats = [];
+    const joins = (el) => {
+      if (el.dataset.join === "next") return true;
+      if (el.classList.contains("row")) return true;
+      if (el.tagName === "P" && el.classList.contains("muted") && !el.classList.contains("note")) {
+        const tx = el.textContent.trim(), nx = el.nextElementSibling;
+        if (!nx) return false;
+        return /[:：]$/.test(tx) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(tx) || (tx.length <= 50 && nx.tagName !== "P");
+      }
+      return false;
+    };
+    function group() {
+      const body = st.querySelector(".body"); beats = [];
+      if (!body) return;
+      let cur = [];
+      [...body.children].forEach((el) => {
+        if (el.dataset.beat === "new" && cur.length && !cur.every(joins)) { beats.push(cur); cur = []; }
+        cur.push(el);
+        if (!joins(el)) { beats.push(cur); cur = []; }
+      });
+      if (cur.length) { if (beats.length) beats[beats.length - 1].push(...cur); else beats.push(cur); }
+    }
+    function apply(animate) {
+      const n = beats.length, shown = all ? n : Math.min(rev[i] || 0, n), prev = lastShown[i] || 0;
+      beats.forEach((g, k) => g.forEach((el) => {
+        el.classList.toggle("beat-hidden", k >= shown);
+        el.classList.toggle("beat-in", animate && k < shown && k >= prev);
+      }));
+      lastShown[i] = shown;
+      if (n === 0) { rb.innerHTML = ""; return; }
+      const dots = beats.map((_, k) => `<i class="${k < shown ? "on" : ""}"></i>`).join("");
+      const more = shown < n;
+      const last = i === cfg.steps.length - 1;
+      const main = more
+        ? `<button class="go" data-rev="1">${shown === 0 ? t("开始看这一步", "Start this step") : t("继续", "Continue")} <small>${shown + 1}/${n}</small></button>`
+        : (last ? `<span class="muted">${t("这一课的最后一步", "Last step of this lesson")}</span>` : `<button class="go" data-nav="1">${t("下一步 →", "Next step →")}</button>`);
+      rb.innerHTML = `${main}<span class="dots" aria-hidden="true">${dots}</span><span class="muted keys">${more ? t("空格 / → 继续", "Space / → to continue") : ""}</span><label class="allbox"><input type="checkbox" data-all ${all ? "checked" : ""}> ${t("一次全部显示", "Show everything")}</label>`;
+    }
+    function reveal() {
+      if (all) return false;
+      const n = beats.length, cur = Math.min(rev[i] || 0, n);
+      if (cur >= n) return false;
+      rev[i] = cur + 1; apply(true);
+      const g = beats[cur]; if (g && g[0] && g[0].scrollIntoView) { try { g[g.length - 1].scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) {} }
+      return true;
+    }
     function render() {
       const s = cfg.steps[i];
       if (cfg.focus && !s.noFocus) { fb.style.display = ""; fb.innerHTML = `<span class="muted">${esc(cfg.focus.label())}</span>` + cfg.focus.items().map((x) => `<button data-focus="${esc(x.id)}" class="${x.id === cfg.focus.get() ? "sel" : ""}">${esc(x.label)}</button>`).join(""); } else fb.style.display = "none";
       sb.innerHTML = cfg.steps.map((x, k) => `<button data-step="${k}" class="${k === i ? "sel" : ""}">${k + 1} ${esc(x.nav())}</button>`).join("");
       st.innerHTML = `<h3 class="take">${s.title()}</h3>${s.cond ? `<p class="cond">${s.cond()}</p>` : ""}<div class="body">${s.body()}</div>`;
-      root.querySelector('[data-nav="-1"]').textContent = t("← 上一步", "← Back");
-      root.querySelector('[data-nav="1"]').textContent = t("下一步 →", "Next →");
+      root.querySelector('.nav [data-nav="-1"]').textContent = t("← 上一步", "← Back");
+      root.querySelector('.nav [data-nav="1"]').textContent = t("下一步 →", "Next →");
       cnt.textContent = `${i + 1} / ${cfg.steps.length}`;
       if (s.after) s.after(st);
+      group(); apply(false);
+    }
+    function goStep(k) {
+      i = Math.max(0, Math.min(cfg.steps.length - 1, k));
+      try { history.replaceState(null, "", "#step-" + (i + 1)); } catch (err) {}
+      render();
+      try { root.scrollIntoView({ block: "start", behavior: "auto" }); } catch (e) {}
     }
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b || !root.contains(b)) return;
-      if (b.dataset.step) { i = +b.dataset.step; } else if (b.dataset.nav) { i = Math.max(0, Math.min(cfg.steps.length - 1, i + +b.dataset.nav)); } else if (b.dataset.focus !== undefined && cfg.focus) { cfg.focus.set(b.dataset.focus); } else return;
-      try { history.replaceState(null, "", "#step-" + (i + 1)); } catch (err) {}
-      render();
+      if (b.dataset.rev) { reveal(); return; }
+      if (b.dataset.step) { goStep(+b.dataset.step); return; }
+      if (b.dataset.nav) { goStep(i + +b.dataset.nav); return; }
+      if (b.dataset.focus !== undefined && cfg.focus) { cfg.focus.set(b.dataset.focus); render(); }
+    });
+    root.addEventListener("change", (e) => {
+      if (e.target.matches("[data-all]")) { all = e.target.checked; try { localStorage.setItem("lvn-reveal-all", all ? "1" : "0"); } catch (err) {} apply(false); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tg = e.target, tag = tg && tg.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tg && tg.isContentEditable)) return;
+      const onButton = tag === "BUTTON";
+      if (e.key === " ") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
+      else if (e.key === "Enter") { if (onButton) return; e.preventDefault(); reveal(); }
+      else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (i > 0) goStep(i - 1); }
     });
     window.addEventListener("langchange", render);
     render();
-    return { render, go: (k) => { i = k; render(); } };
+    return { render, go: goStep };
   }
   window.LV = { esc, num, big, tbl, bars, lineChart, vec, softmax, stepper, cellBg };
 })();
