@@ -49,7 +49,7 @@ const BK=[["x","x","(T, 1536)",t=>t("进入这一层的数据：每个 token 一
  ["Attention","Attention","(T, 1536)",t=>t("车间 1：每个 token 去看前面的 token，按相关程度（点积打分）把它们的信息加权收集过来。整个 Block 里只有这里让 token 互相交流。","Workshop 1: each token looks at earlier tokens and gathers their information, weighted by relevance (dot-product scores). The only place in the block where tokens talk.")],
  ["⊕ 残差","⊕ residual","(T, 1536)",t=>t("残差：原始 x 沿上方弧线绕过车间 1，在这里和车间 1 的产出相加。车间只是“补充”，原来的信息不会被覆盖。","Residual: the original x takes the arc around workshop 1 and is added here to its output. The workshop only adds; the original signal is never overwritten.")],
  ["Norm","Norm","(T, 1536)",t=>t("再调一次音量，交给车间 2。","Rescale again before workshop 2.")],
- ["FFN","FFN","(T, 1536)",t=>t("车间 2：每个 token 单独过一个两层网络（1536 → 8960 → 1536），消化刚收集到的信息。token 之间不交流。","Workshop 2: each token goes through its own two-layer network (1536 → 8960 → 1536) to digest what it gathered. No talking between tokens.")],
+ ["FFN","FFN","(T, 1536)",t=>t("车间 2：每个 token 单独过一个“先放大、再压回”的网络（1536 → 8960 → 1536），消化刚收集到的信息。放大那一段有两个并排的矩阵（门 + 内容），所以一共 3 个矩阵。token 之间不交流。","Workshop 2: each token goes through its own expand-then-shrink network (1536 → 8960 → 1536) to digest what it gathered. The expand stage has two matrices side by side (gate + content), so 3 matrices in all. No talking between tokens.")],
  ["⊕ 残差","⊕ residual","(T, 1536)",t=>t("残差：车间 2 的输入沿弧线绕过来，加上 FFN 的产出。结果形状不变，送进下一个 Block，一共 28 个。","Residual: workshop 2's input takes the arc around and is added to the FFN output. Same shape out, on to the next block; 28 in total.")]];
 let blk=2;
 function blockFig(){
