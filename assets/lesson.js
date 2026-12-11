@@ -224,5 +224,13 @@
     render();
     return { render, go: goStep };
   }
+  // In the private copy pages are addressed as .../index.html; make directory links generated at runtime follow suit.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!explicitIndex()) return;
+    const h = a.getAttribute("href"); if (!h || /^(https?:|mailto:|#|data:)/.test(h)) return;
+    const m = h.match(/^([^#?]*\/)(#.*)?$/); if (!m) return;
+    e.preventDefault(); location.href = m[1] + "index.html" + (m[2] || "");
+  });
   window.LV = { esc, num, big, tbl, bars, lineChart, vec, softmax, stepper, cellBg, blockSvg, pickable };
 })();
