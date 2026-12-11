@@ -9,22 +9,26 @@ const ST=[["Token id","token ids","(T,)",t=>t("文字先被切成 token，每个
  ["Norm","Norm","(T, 1536)",t=>t("最后整理一次数值尺度。","One last rescaling of the values.")],
  ["LM Head","LM head","(T, 151936)",t=>t("乘回词表大小：每个位置得到 151,936 个分数（logits）。","Multiply back to vocabulary size: 151,936 scores (logits) per position.")],
  ["softmax → 下一个 token","softmax → next token","(151936,)",t=>t("只取最后一个位置的分数，变成概率，抽出下一个 token。","Take the last position's scores, turn them into probabilities, draw the next token.")]];
+const BK=[["x","x","(T, 1536)",t=>t("进入这一层的数据：每个 token 一行，每行 1536 个数字。","What enters this layer: one row per token, 1536 numbers per row.")],
+ ["Norm","Norm","(T, 1536)",t=>t("调音量：把每个 token 的数字缩放到稳定范围，再交给车间 1。","Rescale each token's numbers to a stable range before workshop 1.")],
+ ["Attention","Attention","(T, 1536)",t=>t("车间 1：每个 token 去看前面的 token，按相关程度（点积打分）把它们的信息加权收集过来。整个 Block 里只有这里让 token 互相交流。","Workshop 1: each token looks at earlier tokens and gathers their information, weighted by relevance (dot-product scores). The only place in the block where tokens talk.")],
+ ["⊕ 残差","⊕ residual","(T, 1536)",t=>t("残差：原始 x 沿上方弧线绕过车间 1，在这里和车间 1 的产出相加。车间只是“补充”，原来的信息不会被覆盖。","Residual: the original x takes the arc around workshop 1 and is added here to its output. The workshop only adds; the original signal is never overwritten.")],
+ ["Norm","Norm","(T, 1536)",t=>t("再调一次音量，交给车间 2。","Rescale again before workshop 2.")],
+ ["FFN","FFN","(T, 1536)",t=>t("车间 2：每个 token 单独过一个两层网络（1536 → 8960 → 1536），消化刚收集到的信息。token 之间不交流。","Workshop 2: each token goes through its own two-layer network (1536 → 8960 → 1536) to digest what it gathered. No talking between tokens.")],
+ ["⊕ 残差","⊕ residual","(T, 1536)",t=>t("残差：车间 2 的输入沿弧线绕过来，加上 FFN 的产出。结果形状不变，送进下一个 Block，一共 28 个。","Residual: workshop 2's input takes the arc around and is added to the FFN output. Same shape out, on to the next block; 28 in total.")]];
+let blk=2;
 function blockFig(){
- const F="var(--focus)",G="var(--grey)",S="var(--sub)",K="var(--ink)";
- const ramp=(x0,bx,ex,fill,stroke,name,sub,tc)=>
-  `<path d="M${x0} 170 V60 H${bx}" fill="none" stroke="${G}" stroke-width="2"/>`+
-  `<rect x="${x0-24}" y="100" width="48" height="24" rx="12" fill="var(--panel)" stroke="${G}"/><text x="${x0}" y="116" font-size="12" text-anchor="middle" fill="${S}">Norm</text>`+
-  `<rect x="${bx}" y="28" width="${ex-bx-30}" height="64" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`+
-  `<text x="${(bx+ex-30)/2}" y="55" font-size="16" font-weight="600" text-anchor="middle" fill="${tc}">${name}</text>`+
-  `<text x="${(bx+ex-30)/2}" y="76" font-size="12" text-anchor="middle" fill="${S}">${sub}</text>`+
-  `<path d="M${ex-30} 60 H${ex} V158" fill="none" stroke="${G}" stroke-width="2"/><path d="M${ex-5} 150 L${ex} 158 L${ex+5} 150" fill="none" stroke="${G}" stroke-width="2"/>`+
-  `<circle cx="${ex}" cy="170" r="11" fill="var(--bg)" stroke="${S}" stroke-width="1.5"/><text x="${ex}" y="175" font-size="15" text-anchor="middle" fill="${S}">+</text>`;
- return `<div class="fig"><svg viewBox="0 0 560 222" role="img" aria-label="${esc(t("Block 结构图","Block diagram"))}">`+
-  `<line x1="12" y1="170" x2="540" y2="170" stroke="${G}" stroke-width="6" stroke-linecap="round"/><path d="M536 162 L550 170 L536 178" fill="${G}"/>`+
-  `<text x="12" y="198" font-size="13" fill="${K}">x ${t("进","in")}</text><text x="550" y="198" font-size="13" text-anchor="end" fill="${K}">${t("出 → 下一层","out → next layer")}</text>`+
-  `<text x="280" y="214" font-size="12" text-anchor="middle" fill="${S}">${t("主路（残差）：原来的信息一路直通，车间只往上“加”","Main road (residual): the original signal runs straight through; workshops only add to it")}</text>`+
-  ramp(44,76,262,"var(--accentBg)",F,t("车间 1 · Attention","1 · Attention"),t("token 之间交换信息","tokens exchange info"),F)+
-  ramp(296,328,514,"var(--panel)",G,t("车间 2 · FFN","2 · FFN"),t("每个 token 各自加工","each token on its own"),K)+
+ const F="var(--focus)",G="var(--grey)",S="var(--sub)",K="var(--ink)",on=k=>blk===k;
+ const box=(k,x,w,label,big)=>{const c=on(k);return `<g data-b="${k}" role="button" tabindex="0" style="cursor:pointer"><rect x="${x}" y="${big?96:102}" width="${w}" height="${big?48:36}" rx="8" fill="${c?"var(--accentBg)":"var(--panel)"}" stroke="${c?F:G}" stroke-width="${c?2:1.2}"/><text x="${x+w/2}" y="${big?126:125}" font-size="${big?16:13}" font-weight="${big?600:400}" text-anchor="middle" fill="${c?F:(big?K:S)}">${label}</text></g>`};
+ const plus=(k,cx)=>{const c=on(k);return `<g data-b="${k}" role="button" tabindex="0" style="cursor:pointer"><circle cx="${cx}" cy="120" r="14" fill="${c?"var(--accentBg)":"var(--bg)"}" stroke="${c?F:S}" stroke-width="${c?2:1.5}"/><text x="${cx}" y="126" font-size="18" text-anchor="middle" fill="${c?F:S}">+</text></g>`};
+ const arr=(x1,x2)=>`<line x1="${x1}" y1="120" x2="${x2-6}" y2="120" stroke="${S}" stroke-width="1.5"/><path d="M${x2-7} 115 L${x2} 120 L${x2-7} 125 Z" fill="${S}"/>`;
+ const arc=(k,x1,x2,txt)=>{const c=on(k),col=c?F:S;return `<path d="M${x1} 120 V44 Q${x1} 34 ${x1+10} 34 H${x2-10} Q${x2} 34 ${x2} 44 V99" fill="none" stroke="${col}" stroke-width="${c?2.5:1.5}"/><path d="M${x2-5} 97 L${x2} 105 L${x2+5} 97" fill="none" stroke="${col}" stroke-width="${c?2.5:1.5}"/><text x="${(x1+x2)/2}" y="26" font-size="12.5" text-anchor="middle" fill="${col}">${txt}</text>`};
+ const frame=(x,w,txt)=>`<rect x="${x}" y="80" width="${w}" height="80" rx="12" fill="none" stroke="${G}" stroke-dasharray="5 4"/><text x="${x+w/2}" y="180" font-size="12.5" text-anchor="middle" fill="${S}">${txt}</text>`;
+ return `<div class="fig"><svg viewBox="0 0 820 196" role="img" aria-label="${esc(t("Block 结构图","Block diagram"))}">`+
+  frame(84,262,t("车间 1：token 之间交流","workshop 1: tokens talk"))+frame(434,262,t("车间 2：每个 token 各自加工","workshop 2: each token alone"))+
+  arc(3,60,400,t("残差：x 绕过车间 1，直接加到 ⊕","residual: x skips workshop 1, added at ⊕"))+arc(6,420,750,t("残差：绕过车间 2，直接加到 ⊕","residual: skips workshop 2, added at ⊕"))+
+  box(0,14,40,"x",false)+arr(54,96)+box(1,96,70,"Norm",false)+arr(166,186)+box(2,186,150,"Attention",true)+arr(336,386)+plus(3,400)+
+  arr(414,446)+box(4,446,70,"Norm",false)+arr(516,536)+box(5,536,150,"FFN",true)+arr(686,736)+plus(6,750)+arr(764,810)+
   `</svg></div>`}
 let sta=1,gen=0;
 const PROMPT=[..."用户：你好，我买的X200输送泵"];
@@ -36,9 +40,10 @@ const S=stepper({steps:[
   body:()=>flow(sta)+`<div class="calc">${esc(t(ST[sta][0],ST[sta][1]))}  ${ST[sta][2]}\n${esc(ST[sta][3](t))}</div>`,
   after:st=>st.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{sta=+e.dataset.k;S.render()})},
  {nav:()=>t("Block 里面","Inside a block"),
-  title:()=>t("一个 Block = 主路上的两个车间：只有 Attention 让 token 互相交流","A block = two workshops off one main road: only attention lets tokens talk"),
-  cond:()=>t("Qwen2.5-1.5B 把同样的 Block 叠 28 层。灰色是辅助设施：Norm 在进车间前“调音量”，⊕ 把车间的产出加回主路（残差）。","Qwen2.5-1.5B stacks this block 28 times. Grey = support: Norm rescales before each workshop; ⊕ adds the workshop's output back onto the main road (residual)."),
-  body:()=>blockFig()+`<div class="kv"><div class="focus"><b>Attention</b><span>${t("车间 1：每个 token 去看别的 token，把有用信息收集过来。唯一跨 token 的一步。","Workshop 1: each token looks at the others and gathers what it needs. The only cross-token step.")}</span></div><div><b>FFN</b><span>${t("车间 2：每个 token 关起门来，各自加工收集到的信息。","Workshop 2: each token processes what it gathered, on its own.")}</span></div><div><b>${t("辅助设施","Support")}</b><span>${t("Norm 防止数值越算越大或越小；残差让原信息一路直通，28 层叠起来也不丢、好训练。","Norm keeps values from drifting; the residual road keeps the original signal through 28 layers and keeps training stable.")}</span></div></div>`},
+  title:()=>t("一个 Block = 两个车间，各带一条残差近路：只有 Attention 让 token 互相交流","A block = two workshops, each with a residual shortcut: only attention lets tokens talk"),
+  cond:()=>t("Qwen2.5-1.5B 把这个 Block 叠 28 层。点图里任意一块，看它做什么。","Qwen2.5-1.5B stacks this block 28 times. Click any part to see what it does."),
+  body:()=>blockFig()+`<div class="calc">${esc(t(BK[blk][0],BK[blk][1]))}  ${BK[blk][2]}\n${esc(BK[blk][3](t))}</div>`,
+  after:st=>st.querySelectorAll('[data-b]').forEach(e=>{const go=()=>{blk=+e.dataset.b;S.render()};e.onclick=go;e.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go()}}})},
  {nav:()=>t("参数账","Parameter bill"),
   title:()=>t("FFN 占 74.9%：参数的大头不在注意力，而在 FFN","FFN holds 74.9%: most parameters are not in attention but in the FFN"),
   cond:()=>t("Qwen2.5-1.5B：词表 151,936、维度 1536、28 层、12 个 Q 头 / 2 个 KV 头、FFN 中间维 8960；LM Head 与 Embedding 共享。横条从 0 开始。","Qwen2.5-1.5B: vocab 151,936, hidden 1536, 28 layers, 12 Q heads / 2 KV heads, FFN 8960; LM head tied to the embedding. Bars start at 0."),
