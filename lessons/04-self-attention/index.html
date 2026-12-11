@@ -53,18 +53,19 @@ const S=stepper({
   title:()=>t("起点：4 个词，每个词一个 8 维语义向量","Start: 4 tokens, each an 8-dim semantic vector"),
   cond:()=>t(`手工写的向量（每列一个含义维度）。蓝 = 正，橙 = 负，颜色越深绝对值越大。焦点：「${W_()}」。`,`Hand-made vectors (one meaning per column). Blue = positive, orange = negative, darker = larger. Focus: “${W_()}”.`),
   body:()=>tbl(X,tk(),dims(),{hr:who,dim:true,max:1})},
+ {nav:()=>"Q K V",
+  title:()=>t("每个词分出三个身份：q = 我想找什么，k = 我有什么标签，v = 我能提供什么","Each token gets three roles: q = what I'm looking for, k = the label I carry, v = what I can hand over"),
+  cond:()=>t("像在图书馆找书：q 是你的检索词，k 是每本书的标签，v 是书的内容。第 4 步“打分”就是拿 q 去和每个词的 k 比。三者都由同一个 X 分别乘一个矩阵得到：","Like a library: q is your search query, k is each book's label, v is the book's content. Step 4 (scoring) compares q with every token's k. All three come from the same X, each multiplied by its own matrix:"),
+  body:()=>`<div class="flow"><span class="st">X</span><span class="ar">→</span><span class="st">× W<sub>Q</sub> = <b>Q</b><br><small>${t("q：我想找什么（query 查询）","q: what I'm looking for (query)")}</small></span><span class="st">× W<sub>K</sub> = <b>K</b><br><small>${t("k：我有什么标签（key 键）","k: my label (key)")}</small></span><span class="st">× W<sub>V</sub> = <b>V</b><br><small>${t("v：被选中后交出的内容（value 值）","v: content handed over (value)")}</small></span></div>`+
+   ["Q","K","V"].map(m=>`<p class="muted" style="margin:0">${m} = X · W<sub>${m}</sub>　${t("（每行是一个词的 "+m.toLowerCase()+"）","(each row is one token's "+m.toLowerCase()+")")}</p>`+tbl(P[m],tk(),vd(),{hr:who,dim:true,max:1})).join("")},
  {nav:()=>t("投影","Project"),
-  title:()=>{const r=P[mat][who][col];return t(`「${W_()}」的 ${mat.toLowerCase()} 第 ${col+1} 维 = x 与 W<sub>${mat}</sub> 第 ${col+1} 列的点积 = ${num(r,3)}`,`Element ${col+1} of ${mat.toLowerCase()} for “${W_()}” = x · column ${col+1} of W<sub>${mat}</sub> = ${num(r,3)}`)},
-  cond:()=>t("W 是随机初始化的 8×8 矩阵（seed 42），训练时会被调整。切换矩阵或列：","W is a randomly initialized 8×8 matrix (seed 42) that training would adjust. Switch matrix or column:"),
+  title:()=>{const r=P[mat][who][col];return t(`怎么算出来的：「${W_()}」的 ${mat.toLowerCase()} 第 ${col+1} 个数 = 它的 x 与 W<sub>${mat}</sub> 第 ${col+1} 列的点积 = ${num(r,3)}`,`How it is computed: number ${col+1} of “${W_()}”’s ${mat.toLowerCase()} = its x · column ${col+1} of W<sub>${mat}</sub> = ${num(r,3)}`)},
+  cond:()=>t("上一步那三张表里的每个数，都是这样算的。W 是随机初始化的 8×8 矩阵（seed 42），还没训练，所以 q、k、v 里的数暂时没有实际含义。切换矩阵或列：","Every number in the last step's three tables is computed like this. W is a randomly initialized 8×8 matrix (seed 42), not yet trained, so the numbers in q, k, v carry no meaning yet. Switch matrix or column:"),
   body:()=>{const x=X[who],Wm=W[mat],r=P[mat][who],lc=mat.toLowerCase();
    return `<div class="row">${["Q","K","V"].map(m=>`<button data-m="${m}" class="${m===mat?"sel":""}">W<sub>${m}</sub></button>`).join("")}<label>${t("列","column")} <input type="range" id="col" min="0" max="7" step="1" value="${col}"></label><b>${col+1}</b></div>`+
    tbl([x],[W_()],dims(),{max:1})+tbl(Wm,dims(),vd(),{hc:col,max:0.4})+
    `<div class="calc">${lc}[${col+1}] = ${x.map((xi,i)=>`${xi.toFixed(1)}×${num(Wm[i][col])}`).join(" + ")}\n      = ${num(r[col],3)}</div>`+tbl([r],[lc],vd(),{hc:col,max:1})},
   after:st=>{st.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mat=b.dataset.m;S.render()});st.querySelector("#col").oninput=e=>{col=+e.target.value;S.render()}}},
- {nav:()=>"Q K V",
-  title:()=>t("同一个 X 乘三个不同的矩阵，得到 Q、K、V 三张 4×8 表","One X times three different matrices gives three 4×8 tables: Q, K, V"),
-  cond:()=>t("Q：我想找什么。K：我有什么。V：被选中后交出去的内容。","Q: what I'm looking for. K: what I have. V: what I hand over when chosen."),
-  body:()=>["Q","K","V"].map(m=>`<p class="muted" style="margin:0">${m} = X · W<sub>${m}</sub></p>`+tbl(P[m],tk(),vd(),{hr:who,dim:true,max:1})).join("")},
  {nav:()=>t("打分","Score"),
   title:()=>{const r=raw(),j=r.indexOf(Math.max(...r));return t(`「${W_()}」的 q 和「${tk()[j]}」的 k 点积最大：${num(r[j],3)}`,`“${W_()}”'s q scores highest with “${tk()[j]}”'s k: ${num(r[j],3)}`)},
   cond:()=>t("点积 = 逐维相乘再求和。每一行是 q 与某个词的 k 的 8 个乘积，最后一列是原始分数。","Dot product = multiply per dimension, then sum. Each row holds the 8 products of q with one token's k; the last column is the raw score."),
