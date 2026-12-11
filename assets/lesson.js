@@ -120,10 +120,10 @@
     const joins = (el) => {
       if (el.dataset.join === "next") return true;
       if (el.classList.contains("row") && el.querySelector("button,input,select,label")) return true;
-      if (el.tagName === "P" && el.classList.contains("muted") && !el.classList.contains("note")) {
+      if (el.tagName === "P" && !el.classList.contains("note")) {
         const tx = el.textContent.trim(), nx = el.nextElementSibling;
         if (!nx || nx.tagName === "P") return false;
-        return /[:：]$/.test(tx) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(tx) || tx.length <= 50;
+        return /[:：]$/.test(tx) || /^[①②③④⑤⑥⑦⑧⑨⑩]/.test(tx) || tx.length <= 50 || !!el.querySelector("button,input,select");
       }
       return false;
     };

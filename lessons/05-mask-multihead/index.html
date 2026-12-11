@@ -32,7 +32,7 @@
 </main>
 <script>
 {
-const {esc,num,big,tbl,bars,lineChart,vec,softmax,stepper}=LV;
+const {esc,num,big,tbl,bars,lineChart,vec,softmax,stepper,blockSvg,pickable}=LV;
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function gauss(r){let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 let SIM=null;

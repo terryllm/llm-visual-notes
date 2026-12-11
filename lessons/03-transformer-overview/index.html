@@ -32,7 +32,7 @@
 </main>
 <script>
 {
-const {esc,num,big,tbl,bars,lineChart,vec,softmax,stepper}=LV;
+const {esc,num,big,tbl,bars,lineChart,vec,softmax,stepper,blockSvg,pickable}=LV;
 const CFG={vocab:151936,hidden:1536,layers:28,heads:12,kv:2,inter:8960,tied:true,qkvBias:true};
 function count(c){const hd=c.hidden/c.heads,kvd=hd*c.kv;
  const att=(c.hidden*c.hidden*2+c.hidden*kvd*2+(c.qkvBias?c.hidden+2*kvd:0))*c.layers;
