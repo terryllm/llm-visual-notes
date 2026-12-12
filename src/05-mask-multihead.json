@@ -20,8 +20,8 @@
       "The causal mask sets future scores to −∞, which softmax turns into exactly 0; filling 0 would leak weight."
     ],
     [
-      "多头 = 把维度切成几段，各自做一遍注意力再拼回去；参数量不变，仍是 4·C²。",
-      "Multi-head = split the dimensions into slices, run attention on each, concatenate; parameters stay 4·C²."
+      "多头 = 每个头用自己的投影矩阵，从完整向量里压出一小段 q、k、v，各做一遍注意力再拼回去；参数量不变，仍是 4·C²。",
+      "Multi-head = each head uses its own projections to compress the full vector into a small q, k, v, runs attention, and the results are joined back; parameters stay 4·C²."
     ]
   ],
   "credit": [
