@@ -68,7 +68,7 @@ const S=stepper({at:AT,secs:SECS,
     bars(tk().map((x,k)=>({label:x,value:w[k],text:`e^${num(s[k],3)} → ${w[k].toFixed(3)}`,focus:k===j})),{max:0.5,ref:{value:0.25,label:t("平均分配 0.25","uniform 0.25")}})}},
  {nav:()=>t("混合 V","Mix V"),
   title:()=>{const w=wts();return t(`「${W_()}」的新向量 = ${w.map((x,k)=>x.toFixed(2)+"·v"+(k+1)).join(" + ")}`,`“${W_()}”'s new vector = ${w.map((x,k)=>x.toFixed(2)+"·v"+(k+1)).join(" + ")}`)},
-  cond:()=>t("全部一起算：权重表（4×4）乘 V（4×8），得到每个词的新向量（4×8）。下面拆开选中的那一行。","All at once: the weight table (4×4) times V (4×8) gives every token's new vector (4×8). Below, the selected row is taken apart."),
+  cond:()=>t("全部一起算：权重表（4×4）乘 V（4×8），得到每个词的新向量（4×8）。下面拆开选中的那一行。第 05 课用这一步说明 causal mask 为什么能挡住未来（<a href=\"../05-mask-multihead/#step-4\">第 05 课第 4 步</a>）。","All at once: the weight table (4×4) times V (4×8) gives every token's new vector (4×8). Below, the selected row is taken apart. Lesson 05 uses this step to show why the causal mask blocks the future (<a href=\"../05-mask-multihead/#step-4\">lesson 05, step 4</a>)."),
   body:()=>{const w=wts();const sc=tk().map((_,k)=>P.V[k].map(v=>v*w[k]));
    return lab(`① 全部新向量 = 权重 · V（4 × 8）：「${W_()}」这一行`,`① All new vectors = weights · V (4 × 8): the “${W_()}” row`)+tbl(OUT,tk(),vd(),{hr:who,dim:true,max:0.3})+
     lab(`② V（4 × 8）：每个词交出去的内容`,`② V (4 × 8): what each token hands over`)+tbl(P.V,tk(),vd(),{max:1})+
