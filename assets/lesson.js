@@ -108,17 +108,23 @@
     ["lnf", "Norm", "Norm"], ["head", "LM Head", "LM Head"], ["soft", "softmax", "softmax"], ["dec", "解码", "Decoding"], ["loss", "loss", "loss"]];
   const EXPAND = { block: ["norm1", "attn", "res1", "norm2", "ffn", "res2"], norm: ["norm1", "norm2", "lnf"], res: ["res1", "res2"] };
   const explicitIndex = () => location.protocol === "file:" || /index\.html$/.test(location.pathname);
+  let stripOpen = false; try { stripOpen = localStorage.getItem("lvn-strip-open") === "1"; } catch (e) {}
   function miniStrip(at) {
     if (!at) return "";
     const on = new Set(); (at.c || []).forEach((c) => (EXPAND[c] || [c]).forEach((x) => on.add(x)));
     const first = (at.c || [])[0] || "", mp = `../../map/${explicitIndex() ? "index.html" : ""}`;
     const ph = { train: t("训练时", "in training"), infer: t("推理时", "at inference"), both: t("训练和推理都会走", "in training and inference"), eval: t("评估模型时", "when evaluating") }[at.ph] || "";
+    const inB = new Set(EXPAND.block.concat(["kv"]));
+    const names = []; let block = false;
+    PARTS.forEach((p) => { if (p[0] !== "|" && on.has(p[0])) { if (inB.has(p[0])) block = true; const nm = t(p[1], p[2]); if (!names.includes(nm)) names.push(nm); } });
+    const allBlock = EXPAND.block.every((x) => on.has(x));
+    const crumb = (block ? `<span>Block</span><span class="sepc">›</span>` : "") + `<span class="cur">${esc(allBlock ? t("整个 Block", "the whole block") : names.join(t("、", ", ")))}</span>`;
     let inBlock = false, h = "";
     PARTS.forEach((p) => {
       if (p[0] === "|") { h += inBlock ? `</span><span class="mx-n">× N</span>` : `<span class="mblk">`; inBlock = !inBlock; return; }
       h += `<a class="mp${on.has(p[0]) ? " on" : ""}${p[0] === "kv" || p[0] === "loss" || p[0] === "pos" ? " side" : ""}" href="${mp}#${p[0]}" title="${esc(t(p[1], p[2]))}">${esc(t(p[1], p[2]))}</a>`;
     });
-    return `<div class="mini" aria-label="${esc(t("你在这里", "You are here"))}"><div class="mhead"><b>${t("你在这里", "You are here")}</b>${ph ? ` · ${ph}` : ""}${at.n ? ` · ${esc(t(at.n[0], at.n[1]))}` : ""}<a class="mmap" href="${mp}#${first}">${t("全景图 ↗", "Full map ↗")}</a></div><div class="mrow">${h}</div></div>`;
+    return `<div class="mini${stripOpen ? " open" : ""}" aria-label="${esc(t("你在这里", "You are here"))}"><div class="mhead"><b>${t("你在这里", "You are here")}</b>${crumb}${ph ? `<span class="mph">· ${ph}</span>` : ""}${at.n ? `<span class="mph">· ${esc(t(at.n[0], at.n[1]))}</span>` : ""}<button type="button" class="mtog" data-strip="1" aria-expanded="${stripOpen}">${stripOpen ? t("收起", "Hide") : t("展开流程条", "Show strip")}</button></div><div class="mrow">${h}<a class="mmap" href="${mp}#${first}">${t("全景图 ↗", "Full map ↗")}</a></div></div>`;
   }
   // Step-by-step lesson with progressive reveal.
   // Each step opens with only its title (the takeaway) and condition line; the body's
@@ -149,37 +155,82 @@
       const body = st.querySelector(".body"); beats = [];
       if (!body) return;
       let cur = [];
+      let prevEl = null;
       [...body.children].forEach((el) => {
+        const follows = !cur.length && beats.length && el.dataset.beat !== "new" &&
+          (el.classList.contains("calc") || (prevEl && prevEl.classList.contains("calc") && el.tagName !== "P"));
+        prevEl = el;
+        if (follows) { beats[beats.length - 1].push(el); return; }
         if (el.dataset.beat === "new" && cur.length && !cur.every(joins)) { beats.push(cur); cur = []; }
         cur.push(el);
         if (!joins(el)) { beats.push(cur); cur = []; }
       });
       if (cur.length) { if (beats.length) beats[beats.length - 1].push(...cur); else beats.push(cur); }
     }
-    function apply(animate) {
-      const n = beats.length, shown = all ? n : Math.min(rev[i] || 0, n), prev = lastShown[i] || 0;
-      beats.forEach((g, k) => g.forEach((el) => {
-        el.classList.toggle("beat-hidden", k >= shown);
-        el.classList.toggle("beat-in", animate && k < shown && k >= prev);
-      }));
-      lastShown[i] = shown;
+    const CIRC = "①②③④⑤⑥⑦⑧⑨⑩";
+    let secs = [];
+    function topicOf(g, k, n, s) {
+      const ov = (s.secs && s.secs()) || (cfg.secs && cfg.secs[i] && cfg.secs[i].length === n ? cfg.secs[i] : null);
+      if (ov && ov[k]) return Array.isArray(ov[k]) ? t(ov[k][0], ov[k][1]) : ov[k];
+      const cap = g.find((el) => el.tagName === "P" && !el.classList.contains("note"));
+      if (cap) {
+        const tx = cap.textContent.replace(/\s+/g, " ").trim().replace(/^[①-⑩]\s*/, "");
+        let m = tx.match(/^(.{1,26}?)[：:，,。（(；;]/);
+        let tp = m ? m[1] : tx.slice(0, 22) + (tx.length > 22 ? "…" : "");
+        return tp.replace(/\s+$/, "");
+      }
+      const hd = g.find((el) => /^H[1-6]$/.test(el.tagName)); if (hd) return hd.textContent.trim().slice(0, 24);
+      if (k === n - 1 && g.every((el) => el.tagName === "P")) return t("小结", "Takeaway");
+      return k === 0 ? t("看图", "The figure") : t("接着看", "Next");
+    }
+    function stripCaption(g) {
+      const cap = g.find((el) => el.tagName === "P" && !el.classList.contains("note")); if (!cap) return;
+      const tn = cap.firstChild; if (!tn || tn.nodeType !== 3) return;
+      const m = tn.nodeValue.match(/^\s*[①-⑩]\s*([^：:，,。（(；;]{1,26})[：:]\s*/);
+      if (m) { tn.nodeValue = tn.nodeValue.slice(m[0].length); if (!cap.textContent.trim()) cap.remove(); }
+      else tn.nodeValue = tn.nodeValue.replace(/^\s*[①-⑩]\s*/, "");
+    }
+    function sectionize(s) {
+      const body = st.querySelector(".body"); secs = [];
+      if (!body || !beats.length) return;
+      const n = beats.length;
+      beats.forEach((g, k) => {
+        const title = topicOf(g, k, n, s);
+        const sec = document.createElement("section"); sec.className = "sec";
+        sec.innerHTML = `<button type="button" class="sech" data-sec="${k}" aria-expanded="false"><span class="secn">${CIRC[k] || k + 1}</span><span class="sect">${esc(title)}</span><span class="secc" aria-hidden="true"></span></button><div class="secb"></div>`;
+        body.insertBefore(sec, g[0]);
+        const sb2 = sec.querySelector(".secb");
+        stripCaption(g);
+        g.forEach((el) => sb2.appendChild(el));
+        secs.push({ sec, title });
+      });
+    }
+    function openSet() { return rev[i] || (rev[i] = new Set()); }
+    function apply(animate, justOpened) {
+      const n = secs.length, os = openSet();
+      secs.forEach((x, k) => {
+        const on = all || os.has(k);
+        x.sec.classList.toggle("open", on);
+        x.sec.querySelector(".sech").setAttribute("aria-expanded", String(on));
+        x.sec.querySelector(".secb").classList.toggle("beat-in", !!animate && k === justOpened);
+      });
       if (n === 0) { rb.innerHTML = ""; return; }
-      const dots = beats.map((_, k) => `<i class="${k < shown ? "on" : ""}"></i>`).join("");
-      const more = shown < n;
+      const nxt = all ? -1 : secs.findIndex((_, k) => !os.has(k));
       const last = i === cfg.steps.length - 1;
-      const main = more
-        ? `<button class="go" data-rev="1">${shown === 0 ? t("开始看这一步", "Start this step") : t("继续", "Continue")} <small>${shown + 1}/${n}</small></button>`
+      const main = nxt >= 0
+        ? `<button class="go" data-rev="1">${t("展开", "Open")} ${CIRC[nxt] || nxt + 1} ${esc(secs[nxt].title)}</button><span class="muted keys">${t("空格 / → 展开下一节", "Space / → opens the next section")}</span>`
         : (last ? `<span class="muted">${t("这一课的最后一步", "Last step of this lesson")}</span>` : `<button class="go" data-nav="1">${t("下一步 →", "Next step →")}</button>`);
-      rb.innerHTML = `${main}<span class="dots" aria-hidden="true">${dots}</span><span class="muted keys">${more ? t("空格 / → 继续", "Space / → to continue") : ""}</span><label class="allbox"><input type="checkbox" data-all ${all ? "checked" : ""}> ${t("一次全部显示", "Show everything")}</label>`;
+      rb.innerHTML = `${main}<label class="allbox"><input type="checkbox" data-all ${all ? "checked" : ""}> ${t("全部展开", "Open all")}</label>`;
     }
     function reveal() {
       if (all) return false;
-      const n = beats.length, cur = Math.min(rev[i] || 0, n);
-      if (cur >= n) return false;
-      rev[i] = cur + 1; apply(true);
-      const g = beats[cur]; if (g && g[0] && g[0].scrollIntoView) { try { g[g.length - 1].scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) {} }
+      const os = openSet(), k = secs.findIndex((_, j) => !os.has(j));
+      if (k < 0) return false;
+      os.add(k); apply(true, k);
+      try { secs[k].sec.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) {}
       return true;
     }
+    function toggleSec(k) { const os = openSet(); if (os.has(k)) os.delete(k); else os.add(k); if (all) { all = false; try { localStorage.setItem("lvn-reveal-all", "0"); } catch (e) {} secs.forEach((_, j) => os.add(j)); os.delete(k); } apply(!all && os.has(k), k); }
     function render() {
       const s = cfg.steps[i];
       if (cfg.focus && !s.noFocus) { fb.style.display = ""; fb.innerHTML = `<span class="muted">${esc(cfg.focus.label())}</span>` + cfg.focus.items().map((x) => `<button data-focus="${esc(x.id)}" class="${x.id === cfg.focus.get() ? "sel" : ""}">${esc(x.label)}</button>`).join(""); } else fb.style.display = "none";
@@ -189,7 +240,7 @@
       root.querySelector('.nav [data-nav="1"]').textContent = t("下一步 →", "Next →");
       cnt.textContent = `${i + 1} / ${cfg.steps.length}`;
       if (s.after) s.after(st);
-      group(); apply(false);
+      group(); sectionize(s); apply(false);
       try { st.dispatchEvent(new CustomEvent("lv:render", { bubbles: true })); } catch (e) {}
     }
     function goStep(k) {
@@ -201,6 +252,8 @@
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b || !root.contains(b)) return;
       if (b.dataset.rev) { reveal(); return; }
+      if (b.dataset.sec !== undefined) { toggleSec(+b.dataset.sec); return; }
+      if (b.dataset.strip) { stripOpen = !stripOpen; try { localStorage.setItem("lvn-strip-open", stripOpen ? "1" : "0"); } catch (err) {} const m = st.querySelector(".mini"); if (m) { m.classList.toggle("open", stripOpen); b.setAttribute("aria-expanded", String(stripOpen)); b.textContent = stripOpen ? t("收起", "Hide") : t("展开流程条", "Show strip"); } return; }
       if (b.dataset.step) { goStep(+b.dataset.step); return; }
       if (b.dataset.nav) { goStep(i + +b.dataset.nav); return; }
       if (b.dataset.focus !== undefined && cfg.focus) { cfg.focus.set(b.dataset.focus); render(); }

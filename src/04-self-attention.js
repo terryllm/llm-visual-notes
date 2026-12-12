@@ -18,7 +18,8 @@ const OUT=WT.map(w=>P.V[0].map((_,i)=>w.reduce((s,x,k)=>s+x*P.V[k][i],0)));
 const lab=(z,e)=>`<p class="muted" style="margin:4px 0 0">${t(z,e)}</p>`;
 const look=()=>tk().map(x=>t("看 "+x,"→ "+x));
 const AT=[{"c": ["attn"], "ph": "both", "n": ["注意力的输入 X", "attention's input X"]}, {"c": ["attn"], "ph": "both", "n": ["每个词分出 q、k、v", "q, k, v per token"]}, {"c": ["attn"], "ph": "both", "n": ["x × W 得到 q、k、v", "x × W gives q, k, v"]}, {"c": ["attn"], "ph": "both", "n": ["q · k 打分", "q · k scores"]}, {"c": ["attn"], "ph": "both", "n": ["分数除以 √d", "scores ÷ √d"]}, {"c": ["attn"], "ph": "both", "n": ["注意力内部的 softmax（不是输出端那个）", "the softmax inside attention (not the output one)"]}, {"c": ["attn"], "ph": "both", "n": ["按权重混合 v", "weighted mix of v"]}];
-const S=stepper({at:AT,
+const SECS=[[["4 个词 × 8 维", "4 words × 8 dims"]], [["q、k、v 从哪来", "Where q, k, v come from"], ["Q 表", "The Q table"], ["K 表", "The K table"], ["V 表", "The V table"]], [["输入 X", "Input X"], ["投影矩阵的一列", "One column of the matrix"], ["一个数怎么算", "Computing one number"], ["整张结果表", "The whole result table"]], [["全部分数 Q · Kᵀ", "All scores Q · Kᵀ"], ["这一行的 q", "This row's q"], ["逐维相乘再求和", "Multiply and add per dimension"]], [["全部分数 ÷ √8", "All scores ÷ √8"], ["这一行的计算", "This row's arithmetic"], ["为什么是 √8", "Why √8"]], [["全部注意力权重", "All attention weights"], ["这一行画成横条", "This row as bars"]], [["全部新向量", "All new vectors"], ["V 表", "The V table"], ["这一行怎么混出来", "How this row is mixed"]]];
+const S=stepper({at:AT,secs:SECS,
  focus:{label:()=>t("看哪个词：","Focus token: "),items:()=>tk().map((x,i)=>({id:String(i),label:x})),get:()=>String(who),set:v=>{who=+v}},
  steps:[
  {nav:()=>t("输入 X","Input X"),

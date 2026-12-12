@@ -26,7 +26,7 @@
 
 ## 学习辅助
 
-- **逐块揭示**：每一步先只看标题（结论）和一句说明，按空格 / → 一块块展开；勾“一次全部显示”用于复习。
+- **分节目录**：每一步的内容分成带主题名的小节（像目录），点小节标题或按空格 / → 依次展开；勾“全部展开”一次看完。“你在这里”默认收成一行，需要时展开。
 - **你在这里**：每一步标题上方的迷你流程条，高亮这一步讲的是 Transformer 的哪个部件、发生在训练还是推理时；点它跳到全景图。
 - **术语卡**：带虚线下划线的词点一下就有解释和“细讲在第几课”；在 Claude 里打开时可以“问 Claude”（也可以选中任意文字），回答结合当前这一步。
 - **终章 · 全景图**（`map/`）：把 13 课拼回一张 Transformer 流程图，点任意部件放大，看它内部每个环节在哪一课讲。
@@ -84,7 +84,7 @@ Edit `src/NN-slug.json` / `src/NN-slug.js`, then `python3 tools/mk.py NN-slug`. 
 
 This repo contains only original pages, code and sample text. A few small examples and recorded results come from a course's companion code and are credited on each page; no course handouts, source code or figures are included.
 
-Learning aids: progressive reveal (Space / → to continue), a “You are here” strip above every step, tap-to-explain term cards with “Ask Claude” when opened inside Claude, and a final zoomable Transformer map (`map/`). See [CHANGELOG.md](CHANGELOG.md).
+Learning aids: each step split into titled, collapsible sections (click a header, or Space / → for the next), a collapsible “You are here” breadcrumb above every step, tap-to-explain term cards with “Ask Claude” when opened inside Claude, and a final zoomable Transformer map (`map/`). See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

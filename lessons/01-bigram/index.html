@@ -80,7 +80,8 @@ text=SAMPLE[L()]||SAMPLE.zh;build();
 const fc=()=>show(focus);
 const corpusTitle=()=>t(`课本是一整条 ${arr.length} 个字符的长串：标点和换行也算“字”`,`The corpus is one long string of ${arr.length} characters: punctuation and newlines count too`);
 const AT=[{"c": ["text"], "ph": "train", "n": ["训练语料", "training corpus"]}, {"c": ["tok"], "ph": "both", "n": ["字 → 编号", "characters → numbers"]}, {"c": ["text", "loss"], "ph": "train", "n": ["错一位配成（输入, 答案）", "shift by one into (input, answer) pairs"]}, {"c": ["block"], "ph": "train", "n": ["bigram 用一张计数表代替整个模型", "bigram: a count table stands in for the whole model"]}, {"c": ["soft"], "ph": "both", "n": ["计数 → 概率", "counts → probabilities"]}, {"c": ["dec"], "ph": "infer", "n": ["按概率抽一个字", "draw one character"]}, {"c": ["dec", "text"], "ph": "infer", "n": ["抽出的字接回输入，循环", "append and repeat"]}];
-const S=stepper({at:AT,
+const SECS=[[["课本（可以自己改）", "The corpus (editable)"], ["数一数有多少个字", "Counting characters"]], [["字 → 编号对照表", "Character → number table"]], [["错开一位配成对", "Pairs shifted by one"]], [["计数表（局部）", "The count table (part)"]], [["「退」之后的概率", "Probabilities after 退"]], [["按概率掷骰子", "Rolling the dice"]], [["一个字一个字地抽", "Drawing one character at a time"], ["当前这一行的概率", "This row's probabilities"]]];
+const S=stepper({at:AT,secs:SECS,
  focus:{label:()=>t("看哪个字：","Focus character: "),items:()=>focusChoices().map(c=>({id:c,label:show(c)})),get:()=>focus,set:v=>{focus=v;gen=v;lastDraw=null}},
  steps:[
  {nav:()=>t("课本","Corpus"),noFocus:true,title:corpusTitle,

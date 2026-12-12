@@ -70,7 +70,8 @@ let sta=1,gen=0;
 const PROMPT=[..."用户：你好，我买的X200输送泵"];
 const flow=(h)=>`<div class="flow">${ST.map((s,k)=>`<span class="st${k===h?" hit":""}" data-act="st" data-k="${k}" role="button" tabindex="0">${esc(t(s[0],s[1]))}<br><small>${s[2]}</small></span>${k<ST.length-1?'<span class="ar">→</span>':""}`).join("")}</div>`;
 const AT=[{"c": ["tok", "emb", "block", "head", "soft"], "ph": "both", "n": ["整条流水线", "the whole pipeline"]}, {"c": ["block"], "ph": "both", "n": ["一层 Block 的内部", "inside one block"]}, {"c": ["emb", "attn", "ffn", "head"], "ph": "both", "n": ["参数分布在哪", "where the parameters are"]}, {"c": ["emb", "attn", "ffn"], "ph": "both", "n": ["从 config 算参数", "parameters from config"]}, {"c": ["loss", "dec"], "ph": "both", "n": ["训练并行、推理串行", "parallel training, sequential inference"]}, {"c": ["attn"], "ph": "both", "n": ["三种路线只差注意力遮罩", "the three designs differ only in the attention mask"]}];
-const S=stepper({at:AT,steps:[
+const SECS=[[["五站，形状怎么变（可点）", "Five stations and their shapes (clickable)"]], [["Block 结构图（可点）", "Block diagram (clickable)"]], [["参数都在哪", "Where the parameters are"]], [["改改 config 的数字", "Edit the config"], ["参数分布", "Parameter split"]], [["训练：并行", "Training: parallel"], ["推理：串行（可点）", "Inference: one by one (clickable)"], ["小结", "Takeaway"]], [["三种搭法", "Three designs"], ["为什么 Decoder-only 胜出", "Why decoder-only won"]]];
+const S=stepper({at:AT,secs:SECS,steps:[
  {nav:()=>t("五站旅行","Five stations"),
   title:()=>t("形状只在两头变：进来查表变成 1536 维，出去乘回 151,936 个分数","Shapes only change at the ends: lookup to 1536 dims on the way in, 151,936 scores on the way out"),
   cond:()=>t("以 Qwen2.5-1.5B 为例，T = 句子的 token 数。点任意一站看它做什么。","Qwen2.5-1.5B as the example; T = number of tokens. Click any station to see what it does."),

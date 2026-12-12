@@ -16,7 +16,8 @@ const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.c
 const dot2=(mm,nn)=>{const a=rot(q2,mm*TH),b=rot(k2,nn*TH);return a[0]*b[0]+a[1]*b[1]};
 const dims8=()=>[1,2,3,4,5,6,7,8].map(i=>t("维","d")+i);
 const AT=[{"c": ["attn"], "ph": "both", "n": ["注意力本身没有位置", "attention has no position"]}, {"c": ["pos"], "ph": "both", "n": ["可学习位置表", "learned position table"]}, {"c": ["pos"], "ph": "both", "n": ["正弦位置编码", "sinusoidal encoding"]}, {"c": ["attn"], "ph": "both", "n": ["RoPE：在注意力里旋转 q、k", "RoPE rotates q, k inside attention"]}, {"c": ["attn"], "ph": "both", "n": ["RoPE 的 32 根针", "RoPE's 32 hands"]}, {"c": ["attn"], "ph": "both", "n": ["RoPE 完整验证", "full RoPE check"]}];
-const S=stepper({at:AT,steps:[
+const SECS=[[["原句 vs 打乱", "Original vs shuffled"], ["为什么一样", "Why identical"], ["小结", "Takeaway"]], [["位置表", "The position table"], ["能做什么、不能做什么", "What it can and can't do"], ["回顾第 07 课", "Back to lesson 07"]], [["公式和几组维度", "Formula and some dims"], ["48 × 48 热力图", "48 × 48 heatmap"], ["小结", "Takeaway"]], [["转表针（可拖动）", "Turning the hands (drag)"], ["小结", "Takeaway"]], [["8 根针（可拖动）", "Eight hands (drag)"], ["32 根针的转速", "Speeds of 32 hands"], ["小结", "Takeaway"]], [["四组位置的分数", "Scores for four pairs"], ["旋转前后的长度", "Length before and after"], ["小结", "Takeaway"]]];
+const S=stepper({at:AT,secs:SECS,steps:[
  {nav:()=>t("注意力是词袋","A bag of words"),
   title:()=>t("打乱语序后，每个词的输出向量一模一样：注意力本身分不清词序","After shuffling, every token's output is identical: attention by itself can't see word order"),
   cond:()=>t("用第 04 课的 4 个词，Q = K = V = X，做一遍完整的注意力（打分 ÷√8、softmax、混合），没有任何位置信息。左右对照原句和打乱后的句子：","Lesson 04's four words, Q = K = V = X, full attention (score ÷√8, softmax, mix), no position information. Original vs shuffled side by side:"),

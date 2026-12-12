@@ -46,7 +46,8 @@ const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const fmtB=b=>b>=GIB?(b/GIB).toFixed(2)+" GiB":b>=1024**2?(b/1024**2).toFixed(1)+" MiB":(b/1024).toFixed(1)+" KiB";
 const FREE=(80e9-8.03e9*2);
 const AT=[{"c": ["attn", "kv"], "ph": "infer", "n": ["缓存旧 token 的 K、V", "cache earlier K, V"]}, {"c": ["kv"], "ph": "infer", "n": ["每个 token 占多少显存", "memory per token"]}, {"c": ["attn", "kv"], "ph": "both", "n": ["K/V 头怎么共享", "how K/V heads are shared"]}, {"c": ["attn", "kv"], "ph": "both", "n": ["压缩后再还原", "compress, then unpack"]}, {"c": ["kv"], "ph": "infer", "n": ["四种方案的显存", "memory for all four"]}, {"c": ["kv"], "ph": "infer", "n": ["一张卡能服务几条请求", "requests per GPU"]}];
-const S=stepper({at:AT,steps:[
+const SECS=[[["生成过程（可点）", "Generation (clickable)"], ["为什么能复用", "Why reuse works"], ["这一步要算几个", "How many to compute now"], ["小结", "Takeaway"]], [["一个 token 的字节数", "Bytes for one token"], ["乘上长度和 batch", "Times length and batch"], ["自己改改看", "Try your own numbers"]], [["Q 头和 K/V 头", "Query heads and K/V heads"], ["三种方案的缓存", "Cache for the three"], ["小结", "Takeaway"]], [["四种方案的缓存", "Cache for all four"], ["为什么不直接用 MQA", "Why not just MQA"], ["答案", "The answer"]], [["一种方案的总账", "One variant's total"], ["四种一起比", "All four compared"]], [["当前长度怎么算", "The sum at this length"], ["换不同长度", "Across lengths"], ["小结", "Takeaway"]]];
+const S=stepper({at:AT,secs:SECS,steps:[
  {nav:()=>t("为什么要缓存","Why cache"),
   title:()=>t(`生成第 ${nT+1} 个 token 时，要用到前面全部 ${nT} 个 token 的 K、V：存下来就不用重算`,`To generate token ${nT+1}, the model needs the K and V of all ${nT} earlier tokens: keep them and skip recomputing`),
   cond:()=>t("这是推理（一个字一个字往外生成）时的技巧，训练时整句并行算，用不到。K、V 就是第 04 课里每个词的“标签”和“内容”。","An inference trick (generating one token at a time); training processes whole sentences in parallel and doesn't need it. K and V are each token's “label” and “content” from lesson 04."),

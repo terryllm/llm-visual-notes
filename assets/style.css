@@ -111,4 +111,20 @@ abbr.gl:hover,abbr.gl:focus{background:var(--accentBg);outline:none}
 .glc .ans{white-space:pre-wrap;margin-top:6px;font-size:13.5px}
 .glc .ans:empty{display:none}
 .selask{position:fixed;z-index:49;font-size:13px;min-height:30px;padding:3px 10px;background:var(--accent);color:#fff;border-color:var(--accent);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.sec{border:1px solid var(--line);border-radius:10px;margin:10px 0;background:var(--bg)}
+.sech{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:none;border-radius:10px;padding:10px 14px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.sech:hover{background:var(--panel)}
+.secn{color:var(--accent);font-weight:600;font-size:16px}
+.sect{font-weight:600}
+.secc{margin-left:auto;width:9px;height:9px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);transition:transform .2s}
+.sec.open .secc{transform:rotate(-135deg)}
+.secb{display:none;padding:0 14px 12px}
+.sec.open .secb{display:block}
+.sec.open .sech{border-bottom:1px dashed var(--line);border-radius:10px 10px 0 0;margin-bottom:8px}
+.mini .mhead .sepc{color:var(--sub)}
+.mini .mhead .cur{color:var(--accent);font-weight:600}
+.mini .mtog{margin-left:auto;font-size:12px;min-height:26px;padding:2px 10px}
+.mini .mrow{display:none}
+.mini.open .mrow{display:flex}
+.mini .mrow .mmap{margin-left:auto;font-size:12px;align-self:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

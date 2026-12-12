@@ -45,7 +45,8 @@ const note=h=>`<p class="muted note">${h}</p>`;
 const link=(href,zh,en)=>`<a href="${href}">${t(zh,en)}</a>`;
 const th=(i,base=10000)=>Math.pow(base,-2*i/D);
 const AT=[{"c": ["attn"], "ph": "infer", "n": ["RoPE 超出训练长度", "RoPE past the training length"]}, {"c": ["attn"], "ph": "infer", "n": ["按位置看 loss", "loss by position"]}, {"c": ["attn"], "ph": "infer", "n": ["RoPE 的慢针", "RoPE's slow hands"]}, {"c": ["attn"], "ph": "both", "n": ["改 RoPE 转速", "changing RoPE speeds"]}, {"c": ["attn"], "ph": "infer", "n": ["不微调直接用", "no fine-tuning"]}, {"c": ["attn", "loss"], "ph": "train", "n": ["长文本短微调", "short long-text fine-tune"]}, {"c": ["attn", "kv"], "ph": "infer", "n": ["滑动窗口、Flash Attention", "sliding window, Flash Attention"]}];
-const S=stepper({at:AT,steps:[
+const SECS=[[["PPL 怎么读", "Reading PPL"], ["PPL 随长度上升", "PPL rises with length"], ["小结", "Takeaway"]], [["各位置段的 loss", "Loss per position band"], ["小结", "Takeaway"]], [["10 根针（可拖动）", "Ten hands (drag)"], ["算几根针看看", "A few hands worked out"], ["小结", "Takeaway"]], [["三种改法", "Three fixes"], ["NTK 的新底数", "NTK's new base"], ["24 根针的转速", "Speeds of 24 hands"], ["小结", "Takeaway"]], [["PPL 曲线", "PPL curves"], ["长度 2048 的对比", "At length 2048"], ["小结", "Takeaway"]], [["微调过程", "During fine-tuning"], ["微调后各长度", "After fine-tuning"], ["小结", "Takeaway"]], [["两类工程方法", "Two engineering approaches"]]];
+const S=stepper({at:AT,secs:SECS,steps:[
  {nav:()=>t("超长即崩","Collapse"),
   title:()=>t("训练长度 64，喂到 2048：PPL 从 1.25 爬到 4.52，而且不报任何错","Trained at 64, fed 2048: PPL climbs from 1.25 to 4.52, with no error at all"),
   cond:()=>t("外推 = 推理时喂给模型的文本，比训练时见过的更长。实验：一个用 RoPE 的 MiniGPT，训练时每段只有 64 个字，测试时直接喂更长的文本，不做任何处理。衡量指标是困惑度 PPL（第 02 课）：越低越好。","Extrapolation = feeding the model longer text at inference than it saw in training. Experiment: a RoPE MiniGPT trained on 64-character segments, tested on longer text with no fix. The metric is perplexity, PPL (lesson 02): lower is better."),

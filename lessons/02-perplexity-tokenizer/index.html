@@ -42,7 +42,8 @@ let pre="退",p=0.609;
 function ppOut(){return `<div class="kv"><div class="focus"><b>${(-Math.log(p)).toFixed(2)}</b><span>${t("惊讶度 −ln p","surprise −ln p")}</span></div><div><b>${(1/p).toFixed(1)}</b><span>${t("若每步都这样，困惑度 = 1/p","if every step were like this, perplexity = 1/p")}</span></div><div><b>${p.toFixed(3)}</b><span>p</span></div></div>`}
 const show=s=>s.replace(/ /g,"␣");
 const AT=[{"c": ["soft"], "ph": "both", "n": ["模型输出的概率分布", "the output distribution"]}, {"c": ["loss"], "ph": "eval", "n": ["惊讶度 → 困惑度", "surprise → perplexity"]}, {"c": ["loss"], "ph": "eval", "n": ["用困惑度比较模型", "compare models by perplexity"]}, {"c": ["tok"], "ph": "both"}, {"c": ["tok"], "ph": "both", "n": ["切分的副作用", "side effects of tokenization"]}, {"c": ["emb"], "ph": "both", "n": ["编号 → 向量", "number → vector"]}];
-stepper({at:AT,
+const SECS=[[["下一个字的概率分布", "Next-character distribution"], ["换个前缀试试", "Try another prefix"]], [["惊讶度和困惑度", "Surprise and perplexity"], ["两个参照点", "Two reference points"]], [["三个模型的困惑度", "Perplexity of three models"], ["这个数怎么读", "How to read it"]], [["原句", "The sentence"], ["切成的 token", "The tokens"]], [["strawberry", "strawberry"], ["9.11", "9.11"], ["9.9", "9.9"], ["9.11 > 9.9 的真正原因", "The real cause of 9.11 > 9.9"]], [["这张表有多大", "How big the table is"], ["占全部参数多少", "Share of all parameters"], ["输入输出共用一张表", "One table for input and output"]]];
+stepper({at:AT,secs:SECS,
  focus:{label:()=>t("前缀：","Prefix: "),items:()=>[{id:"退",label:"退"},{id:"款",label:"款"}],get:()=>pre,set:v=>{pre=v}},
  steps:[
  {nav:()=>t("一张分布","A distribution"),
