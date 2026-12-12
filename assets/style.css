@@ -34,6 +34,9 @@ textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-
 .scroll{overflow-x:auto}
 .calc{font:13px/1.8 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px}
 .bar{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.bars{container-type:inline-size}
+@container (max-width:560px){.bar{grid-template-columns:72px minmax(80px,1fr) 104px;gap:8px;font-size:13px}}
+@container (max-width:340px){.bar{grid-template-columns:52px minmax(70px,1fr) 92px;gap:6px}}
 .bar .b{height:16px;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .bar .b{position:relative}
 .bar .b i{display:block;height:100%;background:var(--grey)}
