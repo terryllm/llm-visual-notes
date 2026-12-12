@@ -10,6 +10,7 @@ The state before these changes is kept on the GitHub branch `backup/before-learn
 | `b4a398c` | 术语卡：页面里带虚线下划线的术语，点一下弹出一句话解释和“细讲在第几课”；在 Claude 里打开时，卡片里有“问 Claude”，选中任意文字也会出现“问 Claude”，回答会结合当前这一步。数据在 `assets/glossary.js`。 |
 | `1d69651` | “你在这里”条：每一步标题上方的迷你 Transformer 流程条，高亮这一步讲的部件，并注明是训练时还是推理时。每课的位置数据在 `src/NN-slug.js` 开头的 `const AT=[…]`。 |
 | `557454a` | 终章：Transformer 全景图（`map/`）。点任意部件，图放大到它，右边列出它内部的每个环节和对应的课、步；第 13 课和首页都链到这里。 |
+| `2410de7` | 分节目录（方案 B）：每一步的内容分成带主题名的小节，点标题或按空格 / → 依次展开，勾“全部展开”一次看完；“你在这里”改成默认收起的一行面包屑，可展开。小节名在每课 `src/NN-slug.js` 的 `const SECS=[…]`。只回退这一项：`git revert 2410de7`。 |
 
 ### 怎么回退 / How to roll back
 
