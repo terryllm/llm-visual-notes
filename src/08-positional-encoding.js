@@ -2,6 +2,10 @@ const W0={zh:["输送泵","承诺送达","没到","退款"],en:["pump","promised
 const X0=[[1.0,0.0,0.0,0.0,0.3,0.3,0.0,1.0],[0.2,1.0,0.3,0.1,0.0,0.8,0.0,0.4],[0.1,0.5,1.0,0.3,0.0,0.7,0.6,0.0],[0.2,0.1,0.8,1.0,0.9,0.1,0.5,0.3]];
 const att=X=>{const W=X.map(a=>softmax(X.map(b=>a.reduce((s,v,i)=>s+v*b[i],0)/Math.sqrt(8))));return{W,O:W.map(w=>X[0].map((_,i)=>w.reduce((s,x,k)=>s+x*X[k][i],0)))}};
 const SH=[3,1,2,0];
+const P0=[[0.3,-0.2,0.1,0.0,-0.1,0.2,0.3,-0.3],[-0.1,0.3,-0.2,0.2,0.1,-0.3,0.0,0.2],[0.2,0.1,0.3,-0.3,0.2,0.0,-0.2,0.1],[-0.3,0.0,-0.1,0.3,-0.2,0.1,0.2,0.0]];
+const add=(a,b)=>a.map((v,k)=>v+b[k]);
+const tagDiff=()=>{const back=SH.indexOf(3);const A=att(X0.map((x,k)=>add(x,P0[k]))),B=att(SH.map((wi,k)=>add(X0[wi],P0[k])));return Math.max(...A.O[3].map((v,k)=>Math.abs(v-B.O[back][k])))};
+
 let shuf=true,m=3,n=1,pos=10,sp=5;
 const theta=(i,d=64,b=10000)=>Math.pow(b,-2*i/d);
 const lab=h=>`<p class="muted" style="margin:6px 0 0">${h}</p>`;
@@ -16,7 +20,7 @@ const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.c
 const dot2=(mm,nn)=>{const a=rot(q2,mm*TH),b=rot(k2,nn*TH);return a[0]*b[0]+a[1]*b[1]};
 const dims8=()=>[1,2,3,4,5,6,7,8].map(i=>t("维","d")+i);
 const AT=[{"c": ["attn"], "ph": "both", "n": ["注意力本身没有位置", "attention has no position"]}, {"c": ["pos"], "ph": "both", "n": ["可学习位置表", "learned position table"]}, {"c": ["pos"], "ph": "both", "n": ["正弦位置编码", "sinusoidal encoding"]}, {"c": ["attn"], "ph": "both", "n": ["RoPE：在注意力里旋转 q、k", "RoPE rotates q, k inside attention"]}, {"c": ["attn"], "ph": "both", "n": ["RoPE 的 32 根针", "RoPE's 32 hands"]}, {"c": ["attn"], "ph": "both", "n": ["RoPE 完整验证", "full RoPE check"]}];
-const SECS=[[["原句 vs 打乱", "Original vs shuffled"], ["为什么一样", "Why identical"], ["小结", "Takeaway"]], [["位置表", "The position table"], ["能做什么、不能做什么", "What it can and can't do"], ["回顾第 07 课", "Back to lesson 07"]], [["公式和几组维度", "Formula and some dims"], ["48 × 48 热力图", "48 × 48 heatmap"], ["小结", "Takeaway"]], [["转表针（可拖动）", "Turning the hands (drag)"], ["小结", "Takeaway"]], [["8 根针（可拖动）", "Eight hands (drag)"], ["32 根针的转速", "Speeds of 32 hands"], ["小结", "Takeaway"]], [["四组位置的分数", "Scores for four pairs"], ["旋转前后的长度", "Length before and after"], ["小结", "Takeaway"]]];
+const SECS=[[["原句 vs 打乱", "Original vs shuffled"], ["为什么一样", "Why identical"], ["小结", "Takeaway"]], [["工牌是什么：位置表", "What a tag is: the position table"], ["戴上工牌：同一个词，不同位置", "Wearing the tag: same word, different position"], ["再做一遍第 1 步的实验", "Step 1's experiment again"], ["局限", "Limits"]], [["公式和几组维度", "Formula and some dims"], ["48 × 48 热力图", "48 × 48 heatmap"], ["小结", "Takeaway"]], [["转表针（可拖动）", "Turning the hands (drag)"], ["小结", "Takeaway"]], [["8 根针（可拖动）", "Eight hands (drag)"], ["32 根针的转速", "Speeds of 32 hands"], ["小结", "Takeaway"]], [["四组位置的分数", "Scores for four pairs"], ["旋转前后的长度", "Length before and after"], ["小结", "Takeaway"]]];
 const S=stepper({at:AT,secs:SECS,steps:[
  {nav:()=>t("注意力是词袋","A bag of words"),
   title:()=>t("打乱语序后，每个词的输出向量一模一样：注意力本身分不清词序","After shuffling, every token's output is identical: attention by itself can't see word order"),
@@ -29,13 +33,21 @@ const S=stepper({at:AT,secs:SECS,steps:[
     tbl([A.W[3],[0,1,2,3].map(i=>B.W[back][SH.indexOf(i)])],[t("原句","original"),t("打乱","shuffled")],w.map(x=>t("看 "+x,"→ "+x)),{max:0.5,fmt:v=>num(v,3)})+
     note(t("所以模型分不清“退款没到”和“没到退款”。位置信息必须另外加进去，下面几步就是加法的演进。","So the model can't tell different word orders apart. Position has to be added separately; the next steps show how that evolved.")+" "+link("../04-self-attention/#step-7","→ 第 04 课 · 混合 V","→ Lesson 04 · Mix V"))}},
  {nav:()=>t("工牌：可学习位置表","Name tags"),
-  title:()=>t("可学习的绝对位置表只认识训练过的 128 个位置，第 129 个位置没有工牌","A learned absolute position table only knows the 128 positions seen in training; position 129 has no tag"),
-  cond:()=>t("最直接的办法：给每个位置发一张“工牌”（一个可学习的向量），加到这个位置的词向量上。第 07 课的 MiniGPT 就是这么做的（“+ 位置向量”那一站）。","The direct approach: give each position a “name tag” (a learned vector) and add it to the word vector at that position. Lesson 07's MiniGPT does exactly this (the “+ position vector” station)."),
-  body:()=>lab(t("① 位置表就是一张 128 行 × 192 列的表，第 p 行加到第 p 个字上：","① The position table is 128 rows × 192 columns; row p is added to the character at position p:"))+
-   `<div class="scroll"><table class="mx"><tr><th>${t("位置","position")}</th><th>1</th><th>2</th><th>3</th><th>…</th><th>128</th><th style="color:var(--warn)">129</th></tr><tr><td class="rl">${t("工牌","tag")}</td><td>${t("向量","vec")}₁</td><td>${t("向量","vec")}₂</td><td>${t("向量","vec")}₃</td><td>…</td><td>${t("向量","vec")}₁₂₈</td><td style="color:var(--warn)">${t("没有","none")}</td></tr></table></div>`+
-   lab(t("② 它能做什么、不能做什么：","② What it can and can't do:"))+
-   `<div class="kv"><div class="focus"><b>${t("记得住","remembers")}</b><span>${t("“我在第 5 个位置”","“I am at position 5”")}</span></div><div class="hot"><b>${t("说不清","can't say")}</b><span>${t("“我们俩相隔 3 个字”：相对距离要模型自己从两张工牌里推","“we are 3 apart”: relative distance must be inferred from two tags")}</span></div><div class="hot"><b>${t("用不了","can't use")}</b><span>${t("超过 128 的位置：训练时没见过，表里没有","positions past 128: never seen in training, not in the table")}</span></div></div>`+
-   note(link("../07-minigpt/#step-3","→ 第 07 课 · 一句话走一遍","→ Lesson 07 · One sentence"))},
+  title:()=>{const d=tagDiff();return t(`给每个位置加一张“工牌”向量后，同一个「退款」在第 4 位和第 1 位就不一样了：打乱后它的输出最多变了 ${num(d,2)}`,`With a “name tag” vector added per position, “refund” at position 4 and at position 1 differ: after shuffling its output changes by up to ${num(d,2)}`)},
+  cond:()=>t("接着第 1 步的 4 个词。最直接的补救：每个位置配一个可学习的向量（叫它“工牌”），在进注意力之前加到这个位置的词向量上。第 07 课的 MiniGPT 就是这么做的。训练和推理都会用。","Continuing step 1's four words. The direct fix: each position gets a learned vector (call it a “name tag”), added to the word vector at that position before attention. Lesson 07's MiniGPT does this. Used in training and inference."),
+  body:()=>{const w=tw(),back=SH.indexOf(3);const pl=[1,2,3,4].map(k=>t("第 "+k+" 位","pos "+k));
+   const xin=add(X0[3],P0[3]),xsh=add(X0[3],P0[back]);
+   const A=att(X0.map((x,k)=>add(x,P0[k]))),B=att(SH.map((wi,k)=>add(X0[wi],P0[k])));const a=A.O[3],b=B.O[back],d=a.map((v,k)=>Math.abs(v-b[k]));
+   return lab(t("① 工牌是什么：一张“位置表”，第几个位置就取第几行。它和 embedding 表一样是模型参数，训练时学出来；这里用一组小数字示意（4 个位置 × 8 维）：","① What a tag is: a “position table”; position p takes row p. Like the embedding table it is a model parameter learned in training; here a small illustrative one (4 positions × 8 dims):"))+
+    tbl(P0,pl,dims8(),{max:0.4})+
+    lab(t(`② 戴上工牌：「${w[3]}」在原句里排第 4，打乱后排第 1。词向量还是同一个，加上的工牌不同，进注意力的向量就不同了：`,`② Wearing the tag: “${w[3]}” is 4th in the original and 1st after shuffling. Same word vector, different tag added, so the vector entering attention differs:`))+
+    tbl([X0[3],P0[3],xin,P0[back],xsh],[t(`「${w[3]}」的词向量`,`“${w[3]}” word vector`),t("+ 第 4 位的工牌","+ tag of pos 4"),t("= 原句里进注意力的","= input, original"),t("+ 第 1 位的工牌","+ tag of pos 1"),t("= 打乱后进注意力的","= input, shuffled")],dims8(),{hr:2,max:1.3})+
+    lab(t(`③ 再做一遍第 1 步的实验：加了工牌之后，「${w[3]}」的输出向量在原句和打乱后还一样吗？（第 1 步没有工牌时，差是 0）`,`③ Step 1's experiment again: with tags, is “${w[3]}”'s output the same in both sentences? (In step 1, without tags, the difference was 0.)`))+
+    `<div>`+tbl([a,b,d],[t("原句的输出","output, original"),t("打乱后的输出","output, shuffled"),t("差（绝对值）","difference (abs)")],dims8(),{hr:2,max:1})+
+    `<p class="muted" style="margin:6px 0 0">${t(`最大差 ${num(Math.max(...d),2)}：模型终于能区分“退款没到”和“没到退款”了。`,`Largest difference ${num(Math.max(...d),2)}: the model can finally tell the two word orders apart.`)}</p></div>`+
+    lab(t("④ 它的局限：真实的位置表有固定行数，第 07 课的 MiniGPT 是 128 行 × 192 列：","④ Its limits: a real position table has a fixed number of rows; lesson 07's MiniGPT has 128 rows × 192 columns:"))+
+    `<div><div class="kv"><div class="focus"><b>${t("记得住","remembers")}</b><span>${t("“我在第 5 个位置”","“I am at position 5”")}</span></div><div class="hot"><b>${t("说不清","can't say")}</b><span>${t("“我们俩相隔 3 个字”：相对距离要模型自己从两张工牌里推","“we are 3 apart”: relative distance must be inferred from two tags")}</span></div><div class="hot"><b>${t("用不了","can't use")}</b><span>${t("第 129 个位置：训练时没见过，表里没有这一行","position 129: never seen in training, no such row")}</span></div></div>`+
+    note(t("后面几步的正弦编码和 RoPE，就是为了解决“相对距离”和“超出长度”这两个问题。","The sinusoidal encoding and RoPE in the next steps address relative distance and going past the trained length.")+" "+link("../07-minigpt/#step-3","→ 第 07 课 · 一句话走一遍","→ Lesson 07 · One sentence"))+`</div>`}},
  {nav:()=>t("正弦签名","Sinusoidal"),
   title:()=>t(`正弦编码：每个位置一枚不用训练的“签名”。位置 ${sp} 的前两维是 sin(${sp}) = ${num(Math.sin(sp),3)}、cos(${sp}) = ${num(Math.cos(sp),3)}`,`Sinusoidal encoding: a training-free signature per position. Position ${sp}'s first two dims are sin(${sp}) = ${num(Math.sin(sp),3)}, cos(${sp}) = ${num(Math.cos(sp),3)}`),
   cond:()=>t("原始 Transformer 的做法：不学，直接用公式算出每个位置的向量。每两维一组，用同一个频率的 sin 和 cos；越往右，频率越低（变得越慢）。","The original Transformer's approach: nothing learned; a formula computes each position's vector. Dims come in pairs sharing one frequency (sin and cos); further right, the frequency is lower (changes more slowly)."),
