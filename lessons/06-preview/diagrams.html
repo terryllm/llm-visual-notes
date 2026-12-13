@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>06 · K/V 共享 | LLM Visual Notes</title>
+  <link rel="icon" href="data:,">
+  <script>
+    document.documentElement.dataset.view = new URLSearchParams(location.search).get('view') === 'orbit' ? 'orbit' : 'atlas';
+  </script>
+  <script src="../../assets/common.js"></script>
+  <link rel="stylesheet" href="diagrams.css">
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="../../"><svg viewBox="0 0 36 36" aria-hidden="true" id="logo"></svg>LLM Visual Notes</a>
+      <span class="crumb night"></span>
+      <nav>
+        <a href="../../" id="courses">
+          <svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+          <span></span>
+        </a>
+        <a href="../../map/" id="map">
+          <svg viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></svg>
+          <span></span>
+        </a>
+        <button id="language">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+          <span></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero day">
+      <div class="wrap">
+        <div class="eyebrow"><b>06</b><span></span></div>
+        <h1></h1>
+        <p></p>
+        <svg viewBox="0 0 500 230" id="cover" aria-hidden="true"></svg>
+      </div>
+    </section>
+    <nav id="toc" class="day"><div class="wrap"></div></nav>
+    <section class="wrap study">
+      <div class="copy">
+        <div id="position" class="night"></div>
+        <h2></h2>
+        <p id="intro"></p>
+        <div id="choices" role="group"></div>
+        <p id="explain" class="day" aria-live="polite"></p>
+      </div>
+      <figure>
+        <div class="legend"><span id="input"></span><span id="output"></span></div>
+        <div id="plot"></div>
+        <div id="result" aria-live="polite"></div>
+      </figure>
+    </section>
+    <nav class="wrap pager"></nav>
+  </main>
+  <footer class="wrap"></footer>
+  <script src="illustrations.js"></script>
+  <script src="diagrams.js"></script>
+</body>
+</html>

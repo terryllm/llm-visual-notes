@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 · 共享 K/V | LLM Visual Notes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="lab.css">
+  <script src="../../assets/common.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap mast">
+      <a href="../../" class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#426dff" d="M1 8 18 0l17 8-17 8z"/><path fill="#6453f3" d="m1 13 17 8 17-8v6l-17 8-17-8z"/><path fill="#9557fc" d="m1 23 17 8 17-8v5l-17 8-17-8z"/></svg>
+        LLM Visual Notes
+      </a>
+      <details id="chapters">
+        <summary><span class="zh">06　注意力变体与 KV Cache</span><span class="en">06　Attention and KV Cache</span><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div id="steps"></div>
+      </details>
+      <a class="tool" href="../../" id="catalog">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+        <span class="zh">课程目录</span><span class="en">Lessons</span>
+      </a>
+      <a class="tool" href="../../map/" id="map">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></svg>
+        <span class="zh">全景图</span><span class="en">Map</span>
+      </a>
+      <button class="tool" id="language">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+        <span class="zh">EN</span><span class="en">中文</span>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <svg id="waves" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1440 190"></svg>
+      <div class="wrap">
+        <div class="kicker"><span class="zh">第 06 课 · 注意力变体</span><span class="en">LESSON 06 · ATTENTION</span><i></i><span class="zh">第 03 / 06 步</span><span class="en">STEP 03 / 06</span></div>
+        <h1></h1>
+        <p class="zh">切换注意力机制，看看查询头如何共享键（K）和值（V）。</p>
+        <p class="en">Switch attention variants to see how sharing keys and values saves memory.</p>
+      </div>
+    </section>
+    <section class="controls">
+      <div class="wrap">
+        <div class="transport">
+          <button id="reset"><svg class="icon" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1.3 7M4 4v6h6"/></svg></button>
+          <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8Q6 3 7.8 4L21 11Q22.5 12 21 13L7.8 20Q6 21 6 19.2Z"/></svg></button>
+          <button id="advance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l11-7zM16 5h3v14h-3z"/></svg></button>
+        </div>
+        <div id="variants">
+          <span class="zh">注意力机制</span><span class="en">Attention variant</span>
+          <div class="options"><button>MHA</button><button aria-pressed="true">GQA</button><button>MQA</button></div>
+        </div>
+        <label><span class="zh">查询头数量</span><span class="en">Query heads</span>
+          <select id="heads"><option>4</option><option selected>8</option><option>16</option></select>
+        </label>
+        <label><span class="zh">每头维度</span><span class="en">Head dimension</span>
+          <select id="dims"><option>64</option><option selected>128</option><option>256</option></select>
+        </label>
+        <label><span class="zh">数据精度</span><span class="en">Precision</span>
+          <select id="precision"><option>FP16</option><option>FP32</option><option>INT8</option></select>
+        </label>
+      </div>
+    </section>
+    <section id="workbench">
+      <div class="wrap bench">
+        <figure>
+          <div class="heads">
+            <h2 id="queries"></h2>
+            <h2 id="pairs"></h2>
+            <h2 id="storage">KV Cache</h2>
+          </div>
+          <div id="flow"></div>
+        </figure>
+        <div class="output">
+          <div id="compactStack"></div>
+          <div class="metrics">
+            <h2><span class="zh">缓存占用</span><span class="en">Cache usage</span></h2>
+            <div class="ratio"><strong></strong><small class="zh">相对 MHA</small><small class="en">of MHA</small></div>
+            <div id="bars"></div>
+            <div class="unit"><span class="zh">每层每个 token</span><span class="en">Per layer, per token</span></div>
+            <div id="calc"></div>
+          </div>
+        </div>
+      </div>
+      <div class="wrap summary" aria-live="polite"></div>
+    </section>
+    <div class="wrap after">
+      <a id="prev"></a>
+      <a href="#explanation" id="read"><span class="zh">查看计算过程</span><span class="en">See the math</span><svg viewBox="0 0 24 24" class="icon"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+      <a id="next"></a>
+    </div>
+    <article id="explanation"></article>
+  </main>
+  <script src="lab.js"></script>
+</body>
+</html>
