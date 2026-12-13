@@ -40,16 +40,24 @@ const S=stepper({at:AT,secs:SECS,steps:[
    st.querySelector('[data-act="r"]').onclick=()=>{Object.assign(C,{layers:32,kv:8,hd:128,bytes:2,batch:32,seq:8192});S.render()};
    st.querySelector('[data-act="mha"]').onclick=()=>{C.kv=32;S.render()}}},
  {nav:()=>"MHA · GQA · MQA",
+  experiment:{
+    title:()=>t("共享键值实验","K/V sharing experiment"),
+    caption:()=>t("第 3 步 · 32 个查询头的算例","STEP 03 · 32-HEAD EXAMPLE"),
+    url:()=>"../06-preview/lab.html?embed=1&lang="+L()+"&variant="+qv,
+    select:mode=>{if(["MHA","GQA","MQA"].includes(mode)&&mode!==qv){qv=mode;S.render()}}
+  },
   title:()=>({MHA:t("MHA：32 个 Q 头各配一套 K/V，最贵的起点","MHA: each of 32 query heads has its own K/V, the expensive starting point"),GQA:t("GQA：每 4 个 Q 头共用一套 K/V，缓存缩到 1/4","GQA: every 4 query heads share one K/V, cache cut to 1/4"),MQA:t("MQA：32 个 Q 头共用 1 套 K/V，缓存缩到 1/32","MQA: all 32 query heads share one K/V, cache cut to 1/32")})[qv],
   cond:()=>t("要省显存，只能少存 K/V。Q 一个都不能少：每个头的 q 是它自己的“问题”；K/V 是被查的“资料”，几个头查同一份资料，效果损失不大。多头的概念见第 05 课。","To save memory, store fewer K/V. Queries can't be cut: each head's q is its own question; K/V is the material being searched, and several heads can share one copy with little loss. Multi-head basics: lesson 05."),
   body:()=>{const g={MHA:32,GQA:8,MQA:1}[qv],pr=32/g;const col=(i)=>i===0?"var(--focus)":"var(--grey)";
    return `<div class="row">${["MHA","GQA","MQA"].map(v=>`<button data-v="${v}" class="${v===qv?"sel":""}">${v}</button>`).join("")}</div>`+
    lab(t(`① 上排 = 32 个查询头（一个都没少），下排 = 要缓存的 K/V 头。蓝色是第 1 组：这 ${pr} 个 Q 头共用 kv1。`,`① Top = 32 query heads (none removed), bottom = cached K/V heads. Blue = group 1: these ${pr} query heads share kv1.`))+
-   `<div><p class="muted" style="margin:4px 0">Q × 32</p><div class="chips">${Array.from({length:32},(_,i)=>`<span style="border-color:${col(Math.floor(i/pr))}">q${i+1}</span>`).join("")}</div><p class="muted" style="margin:8px 0 4px">K/V × ${g}</p><div class="chips">${Array.from({length:g},(_,i)=>`<span style="border-color:${col(i)};background:${col(i)};color:#fff">kv${i+1}</span>`).join("")}</div></div>`+
+   `<div><p class="muted" style="margin:4px 0">Q × 32</p><div class="chips">${Array.from({length:32},(_,i)=>`<span style="border-color:${col(Math.floor(i/pr))}">q${i+1}</span>`).join("")}</div><p class="muted" style="margin:8px 0 4px">K/V × ${g}</p><div class="chips">${Array.from({length:g},(_,i)=>`<span style="border-color:${col(i)};background:${i===0?"var(--focus)":"var(--panel)"};color:${i===0?"#fff":"var(--ink)"}">kv${i+1}</span>`).join("")}</div></div>`+
    lab(t(`② 三种放在一起：每层每个 token 要缓存的数字个数 = 2 × KV 头数 × 128。当前选的是 ${qv}：`,`② All three: numbers cached per layer per token = 2 × KV heads × 128. Selected: ${qv}:`))+
    bars([["MHA",32],["GQA",8],["MQA",1]].map(([n,k])=>({label:`${n}（${k} ${t("个 KV 头","KV heads")}）`,value:2*k*128,text:`2 × ${k} × 128 = ${big(2*k*128)}`,focus:n===qv})),{max:8192})+
    note(t("第 03 课的 Qwen2.5-1.5B 就是 GQA：12 个 Q 头，2 个 KV 头。","Lesson 03's Qwen2.5-1.5B is GQA too: 12 query heads, 2 KV heads.")+" "+link("../03-transformer-overview/#step-3","→ 第 03 课 · 参数账","→ Lesson 03 · Parameter bill"))},
-  after:st=>st.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{qv=b.dataset.v;S.render()})},
+  after:st=>st.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{qv=b.dataset.v;
+    document.querySelector(".demo")?.dispatchEvent(new CustomEvent("choose",{detail:qv}));
+    S.render()})},
  {nav:()=>"MLA",
   title:()=>t("MLA：不存 K/V 本身，只存一个 576 维的压缩向量，用的时候再还原","MLA: store a 576-dim compressed vector instead of K/V, reconstruct when needed"),
   cond:()=>t("思路像存压缩包：每个 token 只存一个小向量，计算注意力时再乘一个矩阵，展开成每个头的 K/V。DeepSeek-V2/V3 用的就是它。现阶段知道这个思路就够了。","Like storing a zip file: keep one small vector per token, and multiply by a matrix to unpack per-head K/V when attention runs. Used by DeepSeek-V2/V3. The idea is enough for now."),

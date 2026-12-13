@@ -18,7 +18,7 @@
 .mapfig .bar{display:flex;gap:6px;align-items:center;padding:4px 6px}
 .mapfig .bar button{font-size:13px;min-height:32px;padding:3px 10px}
 .nd{cursor:pointer}
-.nd rect,.nd circle{transition:opacity .25s}
+.nd rect,.nd circle{transition:opacity .12s}
 .nd:focus{outline:none}
 .nd:focus rect,.nd:focus circle{stroke:var(--accent);stroke-width:2.5}
 .dim{opacity:.28}
@@ -35,17 +35,19 @@
 .lessons-at a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--bg)}
 .hint{font-size:13px;color:var(--sub)}
 </style>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
 </head>
-<body>
+<body class="atlas">
 <nav class="top">
-  <a class="home" href="../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
+  <a class="home" href="../">LLM Visual Notes</a>
   <span class="sp"></span>
   <a href="../lessons/13-moe/"><span class="zh">上一课</span><span class="en">Prev</span></a>
-  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+  <button data-setlang="zh" class="en">中文</button><button data-setlang="en" class="zh">EN</button>
 </nav>
 <main>
 <p class="muted"><span class="zh">终章 · 把 13 课拼回一张图</span><span class="en">Finale · the 13 lessons put back into one picture</span></p>
-<h1><span class="zh">Transformer 全景图</span><span class="en">The Transformer, all in one map</span></h1>
+<h1><span class="zh">Transformer <span class="tint">全景图</span></span><span class="en">The Transformer, all in one map</span></h1>
 <p class="lead"><span class="zh">一个字从输入到输出要经过的全部部件。点任意部件，图会放大到它，右边列出它内部的每个环节，以及每个环节在哪一课、哪一步讲过。</span><span class="en">Every part a token passes through, from input to output. Click any part: the map zooms in and the panel lists each piece inside it, with the lesson and step that covers it.</span></p>
 <div class="mapwrap">
   <div class="mapfig"><div class="bar"><button id="back" type="button"></button><span class="hint" id="where"></span></div><svg id="svg" viewBox="0 0 520 1000" role="img"></svg></div>
@@ -112,7 +114,7 @@ function draw(){
  svg.querySelectorAll(".nd").forEach(e=>{const go=()=>select(e.dataset.id===cur?"":e.dataset.id);e.onclick=go;e.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go()}}});
 }
 function target(){if(!cur)return[0,0,520,1000];const [x,y,w,h,k]=G[cur];const cx=k==="dot"?x:x+w/2,cy=k==="dot"?y:y+h/2;const W=380,H=Math.round(W*0.95);return[Math.max(0,Math.min(520-W,cx-W/2)),Math.max(0,Math.min(1000-H,cy-H/2)),W,H]}
-function zoom(){const to=target(),from=VB.slice(),t0=performance.now(),D=matchMedia("(prefers-reduced-motion: reduce)").matches?0:450;cancelAnimationFrame(anim);
+function zoom(){const to=target(),from=VB.slice(),t0=performance.now(),D=matchMedia("(prefers-reduced-motion: reduce)").matches?0:180;cancelAnimationFrame(anim);
  const step=(now)=>{const p=D?1:Math.min(1,(now-t0)/D),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;VB=from.map((v,i)=>v+(to[i]-v)*e);svg.setAttribute("viewBox",VB.map(v=>v.toFixed(1)).join(" "));if(p<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
 function detail(){
  const back=document.getElementById("back");back.textContent=cur?t("← 看全图","← Whole map"):t("点任意部件放大","Click a part to zoom");back.disabled=!cur;

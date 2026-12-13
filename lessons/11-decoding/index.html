@@ -9,18 +9,20 @@
 <script src="../../assets/common.js"></script>
 <script src="../../assets/lesson.js"></script>
 <script src="../../assets/glossary.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/site.js"></script>
 </head>
-<body>
+<body class="course" data-course="11">
 <nav class="top">
-  <a class="home" href="../../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
-  <span class="sp"></span>
+  <a class="home" href="../../">LLM Visual Notes</a>
+  <span class="sp"></span><a class="maplink" href="../../map/"><span class="zh">全景图</span><span class="en">Map</span></a>
   <a href="../10-llama3/"><span class="zh">上一课</span><span class="en">Prev</span></a>
   <a href="../12-long-context/"><span class="zh">下一课</span><span class="en">Next</span></a>
-  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+  <button data-setlang="zh" class="en">中文</button><button data-setlang="en" class="zh">EN</button>
 </nav>
 <main>
-<p class="muted"><span class="zh">对应课程章节 1.4.3</span><span class="en">Course chapter 1.4.3</span></p>
-<h1><span class="zh">11 · 解码策略：模型只打分，挑字的是你</span><span class="en">11 · Decoding: the model scores, you choose</span></h1>
+<p class="muted"><span class="zh">第 11 课　·　1.4.3</span><span class="en">LESSON 11　·　1.4.3</span></p>
+<h1><span class="zh">解码策略：模型只打分，挑字的是你</span><span class="en">Decoding: the model scores, you choose</span></h1>
 <p class="lead"><span class="zh">logits 之后还有一整条决策链：温度、top-k、top-p、重复惩罚、beam search。同一个模型，换一套解码参数就换一种性格。</span><span class="en">After the logits comes a whole decision chain: temperature, top-k, top-p, repetition penalty, beam search. Same model, different decoding, different personality.</span></p>
 <div id="lesson"></div>
 <h2><span class="zh">这一课带走什么</span><span class="en">Takeaways</span></h2>

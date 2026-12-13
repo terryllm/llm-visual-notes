@@ -9,18 +9,20 @@
 <script src="../../assets/common.js"></script>
 <script src="../../assets/lesson.js"></script>
 <script src="../../assets/glossary.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/site.js"></script>
 </head>
-<body>
+<body class="course" data-course="10">
 <nav class="top">
-  <a class="home" href="../../"><span class="zh">← LLM 可视化笔记</span><span class="en">← LLM Visual Notes</span></a>
-  <span class="sp"></span>
+  <a class="home" href="../../">LLM Visual Notes</a>
+  <span class="sp"></span><a class="maplink" href="../../map/"><span class="zh">全景图</span><span class="en">Map</span></a>
   <a href="../09-kv-cache/"><span class="zh">上一课</span><span class="en">Prev</span></a>
   <a href="../11-decoding/"><span class="zh">下一课</span><span class="en">Next</span></a>
-  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+  <button data-setlang="zh" class="en">中文</button><button data-setlang="en" class="zh">EN</button>
 </nav>
 <main>
-<p class="muted"><span class="zh">对应课程章节 1.4.2</span><span class="en">Course chapter 1.4.2</span></p>
-<h1><span class="zh">10 · 手撕 Llama 3：从 MiniGPT 只差 5 个改动</span><span class="en">10 · Llama 3 from scratch: five diffs away from MiniGPT</span></h1>
+<p class="muted"><span class="zh">第 10 课　·　1.4.2</span><span class="en">LESSON 10　·　1.4.2</span></p>
+<h1><span class="zh">手撕 Llama 3：从 MiniGPT 只差 5 个改动</span><span class="en">Llama 3 from scratch: five diffs away from MiniGPT</span></h1>
 <p class="lead"><span class="zh">LayerNorm → RMSNorm，GELU-FFN → SwiGLU，绝对位置 → RoPE，MHA → GQA，KV Cache 并入注意力层。再学一个方法：读 config.json，心算参数和显存。</span><span class="en">LayerNorm → RMSNorm, GELU-FFN → SwiGLU, absolute positions → RoPE, MHA → GQA, KV cache inside the attention layer. Plus a method: read config.json and work out parameters and memory.</span></p>
 <div id="lesson"></div>
 <h2><span class="zh">这一课带走什么</span><span class="en">Takeaways</span></h2>

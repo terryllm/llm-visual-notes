@@ -87,7 +87,7 @@
   function annotate(root, sel) {
     if (!root) return;
     const { re, map } = regex(lang()), used = new Set();
-    const targets = root.querySelectorAll(sel || "h3.take, p.cond, .body p, .body .kv span, .body .flow");
+    const targets = root.querySelectorAll(sel || ".take, p.cond, .body p, .body .kv span, .body .flow");
     targets.forEach((el) => {
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
       const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
@@ -109,7 +109,7 @@
   // ---- card ----
   let card = null, abort = null;
   function context() {
-    const h1 = document.querySelector(lang() === "en" ? "h1 .en" : "h1 .zh") || document.querySelector("h1"), tk = document.querySelector(".stage h3.take"), cd = document.querySelector(".stage p.cond");
+    const h1 = document.querySelector(lang() === "en" ? "h1 .en" : "h1 .zh") || document.querySelector("h1"), tk = document.querySelector(".stage .take"), cd = document.querySelector(".stage p.cond");
     const cut = (s, n) => (s || "").replace(/\s+/g, " ").trim().slice(0, n);
     return { lesson: cut(h1 && h1.textContent, 80), step: cut(tk && tk.textContent, 160), cond: cut(cd && cd.textContent, 240) };
   }
@@ -189,7 +189,7 @@
   window.addEventListener("scroll", () => { if (selBtn) { selBtn.remove(); selBtn = null; } }, { passive: true });
   // annotate on every step render and once for static parts
   document.addEventListener("lv:render", (e) => { close(); annotate(e.target); });
-  const STATIC = "main > p.lead, main > ul > li, .glstatic";
+  const STATIC = "main > p.lead, .banner > p.lead, main > ul > li, .glstatic";
   window.addEventListener("langchange", () => { close(); annotate(document.querySelector("main"), STATIC); });
   window.LVG = { annotate, GL, close };
   const first = () => annotate(document.querySelector("main"), STATIC);

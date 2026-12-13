@@ -21,7 +21,7 @@ stepper({at:AT,secs:SECS,
   cond:()=>t("拖动滑块改变模型给“正确的下一个字”的概率。困惑度 = e^(平均惊讶度)。","Drag to change the probability the model gives the correct next character. Perplexity = e^(average surprise)."),
   body:()=>`<div class="row"><input type="range" id="pp" min="0.002" max="1" step="0.001" value="${p}" style="flex:1" aria-label="p"></div><div id="ppout">${ppOut()}</div>
    <p class="muted">${t("参照：p = 0.609 是「退→款」的真实概率（困惑度≈1.6）；p = 1/524 ≈ 0.002 是闭眼乱猜（困惑度 = 524）。","Reference: p = 0.609 is the real probability of 退→款 (perplexity ≈ 1.6); p = 1/524 ≈ 0.002 is a blind guess (perplexity = 524).")}</p>`,
-  after:st=>{st.querySelector("#pp").oninput=e=>{p=+e.target.value;st.querySelector("#ppout").innerHTML=ppOut();st.querySelector("h3.take").textContent=t(`给正确答案 ${p.toFixed(3)} 的概率，惊讶度是 −ln p = ${(-Math.log(p)).toFixed(2)}`,`Giving the right answer probability ${p.toFixed(3)} means a surprise of −ln p = ${(-Math.log(p)).toFixed(2)}`)}}},
+  after:st=>{st.querySelector("#pp").oninput=e=>{p=+e.target.value;st.querySelector("#ppout").innerHTML=ppOut();st.querySelector(".take").textContent=t(`给正确答案 ${p.toFixed(3)} 的概率，惊讶度是 −ln p = ${(-Math.log(p)).toFixed(2)}`,`Giving the right answer probability ${p.toFixed(3)} means a surprise of −ln p = ${(-Math.log(p)).toFixed(2)}`)}}},
  {nav:()=>t("三个模型同考一张卷","Same exam, three models"),noFocus:true,
   title:()=>t("只看前 1 个字，困惑度就从 524 降到 4.3","Looking at just one previous character drops perplexity from 524 to 4.3"),
   cond:()=>t("考卷：训练时没见过的 3,049 个字（语料后 10%）。困惑度越低越好；横条从 0 开始。","Exam: 3,049 held-out characters (last 10% of the corpus). Lower is better; bars start at 0."),

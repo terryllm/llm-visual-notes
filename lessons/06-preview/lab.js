@@ -10,7 +10,15 @@ const chapters = [
   ['缓存原理','Why cache'],['显存计算','Memory'],['共享 K/V','Sharing K/V'],
   ['MLA 压缩','MLA compression'],['方案对比','Comparison'],['并发估算','Concurrency']
 ];
-let variant = 'GQA';
+const params = new URLSearchParams(location.search);
+const hostFrame = params.has('embed') ? window.frameElement : null;
+let variant = Object.hasOwn(labels,params.get('variant')) ? params.get('variant') : 'GQA';
+hostFrame?.addEventListener('choose',event=>{
+  if(Object.hasOwn(labels,event.detail)){
+    variant=event.detail;
+    render();
+  }
+});
 const size = () => +$('#heads').value;
 const pairsFor = mode => ({ MHA:size(), GQA:Math.max(2,size()/4), MQA:1 })[mode];
 const bytes = () => ({ FP16:2, FP32:4, INT8:1 })[$('#precision').value];
@@ -73,8 +81,8 @@ function wire(x,y,toX,toY,kind) {
   const dx=(toX-x)*.46;
   // Object-bounding-box gradients disappear on paths with zero height.
   const paint = y===toY ? '#7889fb' : `url(#${kind}Link)`;
-  return `<path d="M${x} ${y} C${x+dx} ${y}, ${toX-dx} ${toY}, ${toX} ${toY}" fill="none" stroke="${paint}" stroke-width="2" opacity=".74"/>
-    <circle cx="${x}" cy="${y}" r="3.5" class="${kind}" fill="currentColor"/>`;
+  return `<path d="M${x} ${y} C${x+dx} ${y}, ${toX-dx} ${toY}, ${toX} ${toY}" fill="none" stroke="${paint}" stroke-width="1.55" opacity=".78"/>
+    <circle cx="${x}" cy="${y}" r="2.8" class="${kind}" fill="currentColor"/>`;
 }
 function renderFlow() {
   const n=size(), count=pairsFor(variant), group=n/count;
@@ -166,7 +174,7 @@ function playback(run) {
     timer=setInterval(()=>{
       if(active===size()-1) { playback(false); highlight(-1); }
       else highlight(active+1);
-    },950);
+    },530);
   }
   const btn=$('#play');
   btn.title=btn.ariaLabel=run?t('暂停','Pause'):t('逐个演示查询头','Play through the heads');
@@ -201,10 +209,12 @@ function localize() {
 $('.options').onclick=e=>{
   if(!e.target.matches('button'))return;
   variant=e.target.textContent;
+  hostFrame?.dispatchEvent(new CustomEvent('variant',{detail:variant}));
   render();
 };
 $('#reset').onclick=()=>{
   variant='GQA';
+  hostFrame?.dispatchEvent(new CustomEvent('variant',{detail:variant}));
   $('#heads').value='8';
   $('#dims').value='128';
   $('#precision').value='FP16';
@@ -230,3 +240,11 @@ document.addEventListener('keydown',e=>{
 });
 matchMedia('(max-width: 800px)').addEventListener('change',render);
 addEventListener('langchange',localize);
+
+// Keep the lesson's chapter navigation and use a single scroll surface.
+if (params.has('embed')) {
+  document.body.classList.add('embedded');
+  new ResizeObserver(()=>{
+    if (window.frameElement) window.frameElement.style.height=document.body.offsetHeight+'px';
+  }).observe(document.body);
+}

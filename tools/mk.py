@@ -23,18 +23,20 @@ page = f"""<!DOCTYPE html>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/lesson.js"></script>
 <script src="../../assets/glossary.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/site.js"></script>
 </head>
-<body>
+<body class="course" data-course="{n}">
 <nav class="top">
-  <a class="home" href="../../">{bi('← LLM 可视化笔记', '← LLM Visual Notes')}</a>
-  <span class="sp"></span>
+  <a class="home" href="../../">LLM Visual Notes</a>
+  <span class="sp"></span><a class="maplink" href="../../map/"><span class="zh">全景图</span><span class="en">Map</span></a>
   {('<a href="../' + spec['prev'] + '/">' + bi('上一课', 'Prev') + '</a>') if spec.get('prev') else ''}
   {('<a href="../' + spec['next'] + '/">' + bi('下一课', 'Next') + '</a>') if spec.get('next') else ''}
-  <button data-setlang="zh">中文</button><button data-setlang="en">English</button>
+  <button data-setlang="zh" class="en">中文</button><button data-setlang="en" class="zh">EN</button>
 </nav>
 <main>
-<p class="muted">{bi('对应课程章节 ' + spec['chapter'], 'Course chapter ' + spec['chapter'])}</p>
-<h1>{bi(n + ' · ' + spec['title'][0], n + ' · ' + spec['title'][1])}</h1>
+<p class="muted">{bi(f'第 {n} 课　·　' + spec['chapter'], f'LESSON {n}　·　' + spec['chapter'])}</p>
+<h1>{bi(*spec['title'])}</h1>
 <p class="lead">{bi(*spec['lead'])}</p>
 <div id="lesson"></div>
 <h2>{bi('这一课带走什么', 'Takeaways')}</h2>

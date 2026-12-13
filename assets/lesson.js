@@ -127,7 +127,7 @@
     return `<div class="mini${stripOpen ? " open" : ""}" aria-label="${esc(t("你在这里", "You are here"))}"><div class="mhead"><b>${t("你在这里", "You are here")}</b>${crumb}${ph ? `<span class="mph">· ${ph}</span>` : ""}${at.n ? `<span class="mph">· ${esc(t(at.n[0], at.n[1]))}</span>` : ""}<button type="button" class="mtog" data-strip="1" aria-expanded="${stripOpen}">${stripOpen ? t("收起", "Hide") : t("展开流程条", "Show strip")}</button></div><div class="mrow">${h}<a class="mmap" href="${mp}#${first}">${t("全景图 ↗", "Full map ↗")}</a></div></div>`;
   }
   // Step-by-step lesson with progressive reveal.
-  // Each step opens with only its title (the takeaway) and condition line; the body's
+  // Each step opens with its takeaway, conditions and first section; the body's
   // chunks ("beats") are revealed one at a time with the Continue bar, Space, Enter or →.
   // A caption (p.muted ending in a colon) or a control row (.row) joins the chunk after it;
   // an element with data-join="next" does too; data-beat="new" forces a new chunk.
@@ -138,7 +138,7 @@
     let all = false;
     try { all = localStorage.getItem("lvn-reveal-all") === "1"; } catch (e) {}
     try { const h = +location.hash.replace("#step-", ""); if (h >= 1 && h <= cfg.steps.length) i = h - 1; } catch (e) {}
-    root.innerHTML = '<div class="focusbar row"></div><div class="steps"></div><div class="stage"></div><div class="reveal"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
+    root.innerHTML = '<div class="focusbar row"></div><div class="rail"><button class="skip" data-nav="-1">‹</button><div class="steps"></div><button class="skip" data-nav="1">›</button></div><div class="stage"></div><div class="reveal"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
     const fb = root.querySelector(".focusbar"), sb = root.querySelector(".steps"), st = root.querySelector(".stage"), cnt = root.querySelector(".cnt"), rb = root.querySelector(".reveal");
     let beats = [];
     const joins = (el) => {
@@ -151,8 +151,8 @@
       }
       return false;
     };
-    function group() {
-      const body = st.querySelector(".body"); beats = [];
+    function group(stage) {
+      const body = stage.querySelector(".body"); beats = [];
       if (!body) return;
       let cur = [];
       let prevEl = null;
@@ -190,14 +190,14 @@
       if (m) { tn.nodeValue = tn.nodeValue.slice(m[0].length); if (!cap.textContent.trim()) cap.remove(); }
       else tn.nodeValue = tn.nodeValue.replace(/^\s*[①-⑩]\s*/, "");
     }
-    function sectionize(s) {
-      const body = st.querySelector(".body"); secs = [];
+    function sectionize(s, stage) {
+      const body = stage.querySelector(".body"); secs = [];
       if (!body || !beats.length) return;
       const n = beats.length;
       beats.forEach((g, k) => {
         const title = topicOf(g, k, n, s);
         const sec = document.createElement("section"); sec.className = "sec";
-        sec.innerHTML = `<button type="button" class="sech" data-sec="${k}" aria-expanded="false"><span class="secn">${CIRC[k] || k + 1}</span><span class="sect">${esc(title)}</span><span class="secc" aria-hidden="true"></span></button><div class="secb"></div>`;
+        sec.innerHTML = `<h3><button type="button" class="sech" data-sec="${k}" aria-expanded="false"><span class="secn">${CIRC[k] || k + 1}</span><span class="sect">${esc(title)}</span><span class="secc" aria-hidden="true"></span></button></h3><div class="secb"></div>`;
         body.insertBefore(sec, g[0]);
         const sb2 = sec.querySelector(".secb");
         stripCaption(g);
@@ -205,7 +205,7 @@
         secs.push({ sec, title });
       });
     }
-    function openSet() { return rev[i] || (rev[i] = new Set()); }
+    function openSet() { return rev[i] || (rev[i] = new Set([0])); }
     function apply(animate, justOpened) {
       const n = secs.length, os = openSet();
       secs.forEach((x, k) => {
@@ -231,16 +231,70 @@
       return true;
     }
     function toggleSec(k) { const os = openSet(); if (os.has(k)) os.delete(k); else os.add(k); if (all) { all = false; try { localStorage.setItem("lvn-reveal-all", "0"); } catch (e) {} secs.forEach((_, j) => os.add(j)); os.delete(k); } apply(!all && os.has(k), k); }
+    // Keep the native range input and its ancestors attached for pointer capture.
+    // A rerender replaces only the siblings on the path to the slider.
+    let slider=null;
+    st.addEventListener("input", event=>{
+      if (!event.target.matches('input[type="range"][id]')) return;
+      slider=event.target;
+    },true);
+    st.addEventListener("input",()=>{slider=null;});
+    function mergeRange(next) {
+      let live=slider, fresh=next.querySelector("#"+CSS.escape(slider.id));
+      if (!fresh) { st.replaceChildren(...next.childNodes); return; }
+      while (live!==st) {
+        const parent=live.parentNode, source=fresh.parentNode;
+        while (live.previousSibling) live.previousSibling.remove();
+        while (live.nextSibling) live.nextSibling.remove();
+        while (fresh.previousSibling) live.before(source.firstChild);
+        while (fresh.nextSibling) live.after(source.lastChild);
+        live=parent;
+        fresh=source;
+      }
+      st.querySelectorAll(".body > .sec").forEach((sec,k)=>{secs[k].sec=sec;});
+    }
     function render() {
       const s = cfg.steps[i];
       if (cfg.focus && !s.noFocus) { fb.style.display = ""; fb.innerHTML = `<span class="muted">${esc(cfg.focus.label())}</span>` + cfg.focus.items().map((x) => `<button data-focus="${esc(x.id)}" class="${x.id === cfg.focus.get() ? "sel" : ""}">${esc(x.label)}</button>`).join(""); } else fb.style.display = "none";
-      sb.innerHTML = cfg.steps.map((x, k) => `<button data-step="${k}" class="${k === i ? "sel" : ""}">${k + 1} ${esc(x.nav())}</button>`).join("");
-      st.innerHTML = `${miniStrip(cfg.at && cfg.at[i])}<h3 class="take">${s.title()}</h3>${s.cond ? `<p class="cond">${s.cond()}</p>` : ""}<div class="body">${s.body()}</div>`;
+      // Leave the step rail untouched during parameter changes and playback.
+      const railKey=L()+"-"+i;
+      if (sb.dataset.current!==railKey) {
+        sb.dataset.current=railKey;
+        sb.innerHTML = cfg.steps.map((x, k) => `<button data-step="${k}" class="${k === i ? "sel" : ""}"><span>${String(k+1).padStart(2,"0")}</span> ${esc(x.nav())}</button>`).join("");
+        const current = sb.querySelector('.sel');
+        current.setAttribute('aria-current','step');
+        sb.scrollLeft = current.offsetLeft - (sb.clientWidth - current.offsetWidth)/2;
+        root.querySelectorAll('button[data-nav]').forEach(btn=>{
+          const back=btn.dataset.nav==="-1";
+          btn.disabled=back?i===0:i===cfg.steps.length-1;
+          btn.ariaLabel=back?t("上一步","Previous step"):t("下一步","Next step");
+        });
+      }
+      const stage=slider ? document.createElement("div") : st;
+      stage.innerHTML = `${miniStrip(cfg.at && cfg.at[i])}<div class="brief"><div class="stepno">${s.experiment?s.experiment.caption():t("第 "+(i+1)+" 步","STEP "+(i+1))+ "　/　"+cfg.steps.length}</div><h2 class="take">${s.title()}</h2>${s.cond ? `<p class="cond">${s.cond()}</p>` : ""}</div><div class="body">${s.body()}</div>`;
       root.querySelector('.nav [data-nav="-1"]').textContent = t("← 上一步", "← Back");
       root.querySelector('.nav [data-nav="1"]').textContent = t("下一步 →", "Next →");
       cnt.textContent = `${i + 1} / ${cfg.steps.length}`;
-      if (s.after) s.after(st);
-      group(); sectionize(s); apply(false);
+      const demo=root.querySelector(".demo");
+      if (!s.experiment) demo?.remove();
+      else if (!demo || demo.lang!==L()) {
+        demo?.remove();
+        const frame=document.createElement("iframe");
+        frame.className="demo";
+        frame.lang=L();
+        frame.title=s.experiment.title();
+        frame.src=s.experiment.url();
+        frame.addEventListener("variant",e=>s.experiment.select(e.detail));
+        st.before(frame);
+      }
+      if (!slider) s.after?.(st);
+      group(stage);
+      sectionize(s,stage);
+      if (slider) {
+        mergeRange(stage);
+        s.after?.(st);
+      }
+      apply(false);
       try { st.dispatchEvent(new CustomEvent("lv:render", { bubbles: true })); } catch (e) {}
     }
     function goStep(k) {
@@ -262,12 +316,12 @@
       if (e.target.matches("[data-all]")) { all = e.target.checked; try { localStorage.setItem("lvn-reveal-all", all ? "1" : "0"); } catch (err) {} apply(false); }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("a,summary")) return;
       const tg = e.target, tag = tg && tg.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tg && tg.isContentEditable)) return;
       const onButton = tag === "BUTTON";
       if (tg && tg.getAttribute && tg.getAttribute("role") === "button" && tag !== "BUTTON") return;
-      if (e.key === " ") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
+      if (e.key === " ") { if(onButton)return; e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
       else if (e.key === "Enter") { if (onButton) return; e.preventDefault(); reveal(); }
       else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (i > 0) goStep(i - 1); }
