@@ -1,17 +1,11 @@
 import sys
-from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parents[1]
-# Discover source lessons only. Old URLs in lessons/ can be redirect stubs.
-lessons = sys.argv[1:] or sorted(p.stem for p in (ROOT / "src").glob("[0-9]*-*.js"))
-if not lessons:
-    sys.exit("No lessons found")
+from lesson_server import lesson_server
 
-with sync_playwright() as pw:
+with lesson_server(sys.argv[1:]) as lessons, sync_playwright() as pw:
     b = pw.chromium.launch(); errs = []; bad = []
-    for l in lessons:
-        url = (ROOT / "lessons" / l / "index.html").as_uri()
+    for l, url in lessons:
         for lang in ['zh', 'en']:
             ctx = b.new_context(viewport={'width': 1200, 'height': 900})
             ctx.add_init_script(f"try{{localStorage.setItem('lvn-lang','{lang}');localStorage.setItem('lvn-reveal-all','0')}}catch(e){{}}")
