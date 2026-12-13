@@ -4,7 +4,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(); errs=[]
     for l in sys.argv[1:]:
         url=pathlib.Path(f'/home/claude/llm-visual-notes/lessons/{l}/index.html').as_uri()
-        ctx=b.new_context(); ctx.add_init_script("try{localStorage.setItem('lvn-lang','zh');localStorage.setItem('lvn-reveal-all','0')}catch(e){}")
+        ctx=b.new_context(); ctx.add_init_script("try{localStorage.setItem('lvn-lang','zh');}catch(e){}")
         pg=ctx.new_page(); pg.on('pageerror',lambda e,l=l:errs.append((l,str(e))))
         pg.goto(url); pg.wait_for_timeout(200); n=pg.locator('.steps button').count()
         print('==',l)

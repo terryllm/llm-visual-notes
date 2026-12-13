@@ -83,7 +83,7 @@
     const src = pairs.map(([a]) => { const e = reEsc(a); return /^[A-Za-z]/.test(a) ? `(?<![A-Za-z_])${e}(?![A-Za-z_])` : e; }).join("|");
     return (RX[lg] = { re: new RegExp(src, "g"), map });
   }
-  const SKIP = "a,button,.calc,svg,code,abbr,.gl,table,input,textarea,select,label,.chips,.mini,.glc,.nav,.steps,.reveal,.focusbar";
+  const SKIP = "a,button,.calc,svg,code,abbr,.gl,table,input,textarea,select,label,.chips,.mini,.glc,.nav,.steps,.focusbar";
   function annotate(root, sel) {
     if (!root) return;
     const { re, map } = regex(lang()), used = new Set();

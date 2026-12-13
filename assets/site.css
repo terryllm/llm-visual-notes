@@ -17,7 +17,7 @@ input{accent-color:var(--accent)}
 button{font-weight:500;transition:background-color .1s,border-color .1s}
 button:hover{border-color:var(--accent);color:var(--accent)}
 button:disabled{cursor:default;opacity:.42;color:var(--sub)}
-button.sel,.reveal .go,.mini .mp.on{background:#6947e4;color:white;border-color:#6947e4}
+button.sel,.mini .mp.on{background:#6947e4;color:white;border-color:#6947e4}
 .top{height:68px;gap:26px;padding:0 var(--edge);flex-wrap:nowrap;border:none}
 .top a,.top button{color:var(--ink);text-decoration:none;border:none;padding:0;font-weight:500}
 .top a:hover,.top button:hover{color:var(--accent)}
@@ -78,11 +78,7 @@ p.cond{font-size:15px;line-height:1.9}
 .secc{flex:none;margin-right:5px;width:8px;height:8px;transition-duration:.12s}
 .secb{padding:6px 14px 17px;line-height:1.8}
 .secb p.muted{font-size:14.5px;line-height:1.8}
-.beat-in{animation:none}
 .demo{width:100%;border:0;display:block;min-height:430px;margin:0 auto 16px}
-.reveal{margin:0 0 0 34%;padding:0;border:none}
-.reveal .go{font-size:14px}
-.reveal .go:hover{background:#5736cc}
 .row.nav{margin-top:30px;border-block:1px solid var(--line);padding:14px 0;justify-content:space-between}
 .nav .cnt{order:1;font:13px var(--mono)}
 .nav button{border:none;color:var(--accent);font-size:14px}
@@ -129,7 +125,6 @@ li+li{margin-top:8px}
   .brief{padding:0}
   .take{margin:5px 0 8px}
   p.cond{margin-bottom:18px}
-  .reveal{margin-left:0}
   .mapfig{position:static;margin-bottom:26px}
   .banner .lead{font-size:15px}
   .demo{min-height:480px}

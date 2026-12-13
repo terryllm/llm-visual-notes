@@ -126,20 +126,16 @@
     });
     return `<div class="mini${stripOpen ? " open" : ""}" aria-label="${esc(t("你在这里", "You are here"))}"><div class="mhead"><b>${t("你在这里", "You are here")}</b>${crumb}${ph ? `<span class="mph">· ${ph}</span>` : ""}${at.n ? `<span class="mph">· ${esc(t(at.n[0], at.n[1]))}</span>` : ""}<button type="button" class="mtog" data-strip="1" aria-expanded="${stripOpen}">${stripOpen ? t("收起", "Hide") : t("展开流程条", "Show strip")}</button></div><div class="mrow">${h}<a class="mmap" href="${mp}#${first}">${t("全景图 ↗", "Full map ↗")}</a></div></div>`;
   }
-  // Step-by-step lesson with progressive reveal.
-  // Each step opens with its takeaway, conditions and first section; the body's
-  // chunks ("beats") are revealed one at a time with the Continue bar, Space, Enter or →.
+  // Each step starts with one visible section. The reader controls the others independently.
   // A caption (p.muted ending in a colon) or a control row (.row) joins the chunk after it;
   // an element with data-join="next" does too; data-beat="new" forces a new chunk.
   function stepper(cfg) {
     const root = document.querySelector(cfg.mount || "#lesson");
     let i = 0;
-    const rev = {}, lastShown = {};
-    let all = false;
-    try { all = localStorage.getItem("lvn-reveal-all") === "1"; } catch (e) {}
+    const openSections = cfg.steps.map(() => new Set([0]));
     try { const h = +location.hash.replace("#step-", ""); if (h >= 1 && h <= cfg.steps.length) i = h - 1; } catch (e) {}
-    root.innerHTML = '<div class="focusbar row"></div><div class="rail"><button class="skip" data-nav="-1">‹</button><div class="steps"></div><button class="skip" data-nav="1">›</button></div><div class="stage"></div><div class="reveal"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
-    const fb = root.querySelector(".focusbar"), sb = root.querySelector(".steps"), st = root.querySelector(".stage"), cnt = root.querySelector(".cnt"), rb = root.querySelector(".reveal");
+    root.innerHTML = '<div class="focusbar row"></div><div class="rail"><button class="skip" data-nav="-1">‹</button><div class="steps"></div><button class="skip" data-nav="1">›</button></div><div class="stage"></div><div class="row nav"><button data-nav="-1"></button><button data-nav="1"></button><span class="muted cnt"></span></div>';
+    const fb = root.querySelector(".focusbar"), sb = root.querySelector(".steps"), st = root.querySelector(".stage"), cnt = root.querySelector(".cnt");
     let beats = [];
     const joins = (el) => {
       if (el.dataset.join === "next") return true;
@@ -168,7 +164,6 @@
       if (cur.length) { if (beats.length) beats[beats.length - 1].push(...cur); else beats.push(cur); }
     }
     const CIRC = "①②③④⑤⑥⑦⑧⑨⑩";
-    let secs = [];
     function topicOf(g, k, n, s) {
       const ov = (s.secs && s.secs()) || (cfg.secs && cfg.secs[i] && cfg.secs[i].length === n ? cfg.secs[i] : null);
       if (ov && ov[k]) return Array.isArray(ov[k]) ? t(ov[k][0], ov[k][1]) : ov[k];
@@ -191,46 +186,28 @@
       else tn.nodeValue = tn.nodeValue.replace(/^\s*[①-⑩]\s*/, "");
     }
     function sectionize(s, stage) {
-      const body = stage.querySelector(".body"); secs = [];
+      const body = stage.querySelector(".body");
       if (!body || !beats.length) return;
       const n = beats.length;
       beats.forEach((g, k) => {
         const title = topicOf(g, k, n, s);
         const sec = document.createElement("section"); sec.className = "sec";
-        sec.innerHTML = `<h3><button type="button" class="sech" data-sec="${k}" aria-expanded="false"><span class="secn">${CIRC[k] || k + 1}</span><span class="sect">${esc(title)}</span><span class="secc" aria-hidden="true"></span></button></h3><div class="secb"></div>`;
+        const open = openSections[i].has(k);
+        sec.classList.toggle("open", open);
+        sec.innerHTML = `<h3><button type="button" class="sech" data-sec="${k}" aria-expanded="${open}"><span class="secn">${CIRC[k] || k + 1}</span><span class="sect">${esc(title)}</span><span class="secc" aria-hidden="true"></span></button></h3><div class="secb"></div>`;
         body.insertBefore(sec, g[0]);
         const sb2 = sec.querySelector(".secb");
         stripCaption(g);
         g.forEach((el) => sb2.appendChild(el));
-        secs.push({ sec, title });
       });
     }
-    function openSet() { return rev[i] || (rev[i] = new Set([0])); }
-    function apply(animate, justOpened) {
-      const n = secs.length, os = openSet();
-      secs.forEach((x, k) => {
-        const on = all || os.has(k);
-        x.sec.classList.toggle("open", on);
-        x.sec.querySelector(".sech").setAttribute("aria-expanded", String(on));
-        x.sec.querySelector(".secb").classList.toggle("beat-in", !!animate && k === justOpened);
-      });
-      if (n === 0) { rb.innerHTML = ""; return; }
-      const nxt = all ? -1 : secs.findIndex((_, k) => !os.has(k));
-      const last = i === cfg.steps.length - 1;
-      const main = nxt >= 0
-        ? `<button class="go" data-rev="1">${t("展开", "Open")} ${CIRC[nxt] || nxt + 1} ${esc(secs[nxt].title)}</button><span class="muted keys">${t("空格 / → 展开下一节", "Space / → opens the next section")}</span>`
-        : (last ? `<span class="muted">${t("这一课的最后一步", "Last step of this lesson")}</span>` : `<button class="go" data-nav="1">${t("下一步 →", "Next step →")}</button>`);
-      rb.innerHTML = `${main}<label class="allbox"><input type="checkbox" data-all ${all ? "checked" : ""}> ${t("全部展开", "Open all")}</label>`;
+    function toggleSection(button) {
+      const k = +button.dataset.sec;
+      const open = button.closest(".sec").classList.toggle("open");
+      button.setAttribute("aria-expanded", String(open));
+      if (open) openSections[i].add(k);
+      else openSections[i].delete(k);
     }
-    function reveal() {
-      if (all) return false;
-      const os = openSet(), k = secs.findIndex((_, j) => !os.has(j));
-      if (k < 0) return false;
-      os.add(k); apply(true, k);
-      try { secs[k].sec.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) {}
-      return true;
-    }
-    function toggleSec(k) { const os = openSet(); if (os.has(k)) os.delete(k); else os.add(k); if (all) { all = false; try { localStorage.setItem("lvn-reveal-all", "0"); } catch (e) {} secs.forEach((_, j) => os.add(j)); os.delete(k); } apply(!all && os.has(k), k); }
     // Keep the native range input and its ancestors attached for pointer capture.
     // A rerender replaces only the siblings on the path to the slider.
     let slider=null;
@@ -251,7 +228,6 @@
         live=parent;
         fresh=source;
       }
-      st.querySelectorAll(".body > .sec").forEach((sec,k)=>{secs[k].sec=sec;});
     }
     function render() {
       const s = cfg.steps[i];
@@ -294,7 +270,6 @@
         mergeRange(stage);
         s.after?.(st);
       }
-      apply(false);
       try { st.dispatchEvent(new CustomEvent("lv:render", { bubbles: true })); } catch (e) {}
     }
     function goStep(k) {
@@ -305,26 +280,20 @@
     }
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b || !root.contains(b)) return;
-      if (b.dataset.rev) { reveal(); return; }
-      if (b.dataset.sec !== undefined) { toggleSec(+b.dataset.sec); return; }
+      if (b.dataset.sec !== undefined) { toggleSection(b); return; }
       if (b.dataset.strip) { stripOpen = !stripOpen; try { localStorage.setItem("lvn-strip-open", stripOpen ? "1" : "0"); } catch (err) {} const m = st.querySelector(".mini"); if (m) { m.classList.toggle("open", stripOpen); b.setAttribute("aria-expanded", String(stripOpen)); b.textContent = stripOpen ? t("收起", "Hide") : t("展开流程条", "Show strip"); } return; }
       if (b.dataset.step) { goStep(+b.dataset.step); return; }
       if (b.dataset.nav) { goStep(i + +b.dataset.nav); return; }
       if (b.dataset.focus !== undefined && cfg.focus) { cfg.focus.set(b.dataset.focus); render(); }
     });
-    root.addEventListener("change", (e) => {
-      if (e.target.matches("[data-all]")) { all = e.target.checked; try { localStorage.setItem("lvn-reveal-all", all ? "1" : "0"); } catch (err) {} apply(false); }
-    });
     document.addEventListener("keydown", (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest("a,summary")) return;
-      const tg = e.target, tag = tg && tg.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tg && tg.isContentEditable)) return;
-      const onButton = tag === "BUTTON";
-      if (tg && tg.getAttribute && tg.getAttribute("role") === "button" && tag !== "BUTTON") return;
-      if (e.key === " ") { if(onButton)return; e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
-      else if (e.key === "Enter") { if (onButton) return; e.preventDefault(); reveal(); }
-      else if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); if (!reveal() && i < cfg.steps.length - 1) goStep(i + 1); }
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); if (i > 0) goStep(i - 1); }
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target.closest("input,textarea,select,a,summary,[contenteditable],[role=button]")) return;
+      const delta = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      if (delta && cfg.steps[i + delta]) {
+        e.preventDefault();
+        goStep(i + delta);
+      }
     });
     window.addEventListener("langchange", render);
     window.addEventListener("hashchange", () => { const h = +location.hash.replace("#step-", ""); if (h >= 1 && h <= cfg.steps.length && h - 1 !== i) goStep(h - 1); });
