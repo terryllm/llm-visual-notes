@@ -11,6 +11,7 @@ for f in files:
     open(f'{S}/{f}','w',encoding='utf-8').write(s)
 os.makedirs(f"{S}/assets",exist_ok=True)
 for a in ['style.css','site.css','site.js','common.js','lesson.js','glossary.js']: shutil.copy(f'{R}/assets/{a}',f'{S}/assets/{a}')
+shutil.copytree(f'{R}/assets/katex',f'{S}/assets/katex',dirs_exist_ok=True)  # math rendering (lesson 08)
 print(len(files))
 
 for ext in ("js","css","html"):
