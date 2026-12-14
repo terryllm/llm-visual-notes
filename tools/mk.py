@@ -12,6 +12,9 @@ def bi(z, e):
     return f'<span class="zh">{z}</span><span class="en">{e}</span>'
 n = slug.split("-")[0]
 tk = "\n".join(f"<li>{bi(z, e)}</li>" for z, e in spec["takeaways"])
+math_assets = """
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<script src="../../assets/katex/katex.min.js"></script>""" if "katex.renderToString" in js else ""
 page = f"""<!DOCTYPE html>
 <html lang="zh-CN" data-lang="zh">
 <head>
@@ -23,7 +26,7 @@ page = f"""<!DOCTYPE html>
 <script src="../../assets/common.js"></script>
 <script src="../../assets/lesson.js"></script>
 <script src="../../assets/glossary.js"></script>
-<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/site.css">{math_assets}
 <script defer src="../../assets/site.js"></script>
 </head>
 <body class="course" data-course="{n}">

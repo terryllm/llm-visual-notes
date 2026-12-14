@@ -176,3 +176,19 @@ li+li{margin-top:8px}
  .steps{scroll-snap-type:x proximity}
  .steps button{scroll-snap-align:center}
 }
+
+/* Position encoding: coordinates and matrix rows share a color. */
+.rope-math{font-size:15px;line-height:1.85}
+.rope-math p{margin:14px 0}
+.projections{display:flex;align-items:center;gap:4%;background:var(--panel);padding:10px 16px;border-radius:10px}
+.projections svg{width:40%;max-width:235px;flex:none}
+.projections p{margin:4px 0}
+.projections .cosine{color:var(--focus)}
+.projections .sine{color:var(--mint)}
+.calc.equation{font:16px/1.5 serif;white-space:normal;overflow-x:auto;margin:14px 0;padding:16px 8px;border:1px solid var(--line);border-radius:10px}
+.equation .katex-display{margin:0;width:max-content;min-width:100%}
+@media(max-width:540px){
+ .projections{flex-direction:column;align-items:center}
+ .projections svg{width:75%}
+ .calc.equation{font-size:clamp(12px,3.8vw,15px);padding:14px 4px}
+}

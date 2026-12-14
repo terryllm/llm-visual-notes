@@ -43,7 +43,7 @@
 ## 本地预览与修改
 
 ```bash
-python3 -m http.server 8000          # 打开 http://localhost:8000
+python3 preview.py                  # 打开 http://127.0.0.1:3000/
 python3 tools/mk.py 07-minigpt       # 修改 src/07-minigpt.* 后重新生成 lessons/07-minigpt/index.html
 ```
 

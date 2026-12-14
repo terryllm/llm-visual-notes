@@ -7,8 +7,8 @@
     "Positional encoding: from name tags to RoPE's clock hands"
   ],
   "lead": [
-    "裸注意力是个词袋：打乱语序，输出不变。RoPE 把位置变成旋转角度，让两个词的分数只取决于它们的相对距离。",
-    "Plain attention is a bag of words: shuffle the order and nothing changes. RoPE turns position into a rotation angle so that a pair's score depends only on their relative distance."
+    "裸注意力是个词袋：打乱语序，输出不变。RoPE 把位置变成旋转角度，固定查询和键时，位置只通过两者的相对位置差影响点积。",
+    "Plain attention is a bag of words: shuffle the order and nothing changes. RoPE turns position into a rotation angle so that for fixed queries and keys, only their relative offset matters."
   ],
   "takeaways": [
     [
@@ -16,8 +16,8 @@
       "Without position information attention is blind to word order; position has to be injected explicitly."
     ],
     [
-      "RoPE 把位置 m 变成角度 mθ：两个向量各转各的，点积里只剩相对差 (n−m)θ。",
-      "RoPE turns position m into angle mθ: each vector rotates on its own, and the dot product only keeps the difference (n−m)θ."
+      "RoPE 把位置 m 变成角度 mθ：两个向量各转各的，位置只通过角度差 (m−n)θ 进入点积。",
+      "RoPE turns position m into angle mθ: each vector rotates on its own, and the dot product only keeps the difference (m−n)θ."
     ],
     [
       "64 维 = 32 根转速等比递减的针：快针分辨近处，慢针定位远处，这是一切外推技术要改的地方。",
